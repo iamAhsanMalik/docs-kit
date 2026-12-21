@@ -57,6 +57,120 @@ pub struct SnapshotStat {
     pub value: &'static str,
 }
 
+/// Returns a distinct crisp 14x14 Lucide-style SVG icon matched to the navigation entry `id`.
+fn sidebar_item_icon(id: &str) -> Element {
+    match id {
+        "installation" | "setup" | "getting-started" => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                polyline { points: "4 17 10 11 4 5" }
+                line { x1: "12", y1: "19", x2: "20", y2: "19" }
+            }
+        },
+        "theming" | "tokens" | "styling" => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                circle { cx: "13.5", cy: "6.5", r: "0.5", fill: "currentColor" }
+                circle { cx: "17.5", cy: "10.5", r: "0.5", fill: "currentColor" }
+                circle { cx: "8.5", cy: "7.5", r: "0.5", fill: "currentColor" }
+                circle { cx: "6.5", cy: "12.5", r: "0.5", fill: "currentColor" }
+                path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
+            }
+        },
+        s if s.contains("area") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                path { d: "M7 15l4-5 4 3 5-6v10H7z" }
+            }
+        },
+        s if s.contains("bar") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                rect { x: "7", y: "10", width: "3", height: "7", rx: "0.5" }
+                rect { x: "12", y: "6", width: "3", height: "11", rx: "0.5" }
+                rect { x: "17", y: "12", width: "3", height: "5", rx: "0.5" }
+            }
+        },
+        s if s.contains("radial") || s.contains("pie") || s.contains("donut") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M21.21 15.89A10 10 0 1 1 8 2.83" }
+                path { d: "M22 12A10 10 0 0 0 12 2v10z" }
+            }
+        },
+        s if s.contains("line") || s.contains("scatter") || s.contains("spark") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                polyline { points: "7 14 11 10 15 13 20 7" }
+            }
+        },
+        s if s.contains("financial") || s.contains("candle") || s.contains("radar") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                line { x1: "9", y1: "4", x2: "9", y2: "8" }
+                rect { x: "7", y: "8", width: "4", height: "7", rx: "1" }
+                line { x1: "9", y1: "15", x2: "9", y2: "20" }
+                line { x1: "17", y1: "3", x2: "17", y2: "6" }
+                rect { x: "15", y: "6", width: "4", height: "8", rx: "1" }
+                line { x1: "17", y1: "14", x2: "17", y2: "19" }
+            }
+        },
+        s if s.contains("world") || s.contains("map") || s.contains("geo") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                circle { cx: "12", cy: "12", r: "9" }
+                line { x1: "3", y1: "12", x2: "21", y2: "12" }
+                path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
+            }
+        },
+        s if s.contains("sync") || s.contains("hook") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }
+                path { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }
+            }
+        },
+        s if s.contains("access") || s.contains("a11y") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }
+                polyline { points: "9 12 11 14 15 10" }
+            }
+        },
+        s if s.contains("api") || s.contains("ref") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                polyline { points: "16 18 22 12 16 6" }
+                polyline { points: "8 6 2 12 8 18" }
+            }
+        },
+        _ => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
+                rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
+                rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
+                rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
+            }
+        },
+    }
+}
+
 /// Reusable 3-column documentation shell matching `iamahsanmalik.github.io/dioxus-ui/`.
 #[component]
 pub fn DocsShell(
@@ -234,20 +348,7 @@ pub fn DocsShell(
                                                                 }
                                                             },
                                                             span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
-                                                                svg {
-                                                                    width: "14",
-                                                                    height: "14",
-                                                                    view_box: "0 0 24 24",
-                                                                    fill: "none",
-                                                                    stroke: "currentColor",
-                                                                    stroke_width: "1.8",
-                                                                    stroke_linecap: "round",
-                                                                    stroke_linejoin: "round",
-                                                                    rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
-                                                                    rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
-                                                                    rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
-                                                                    rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
-                                                                }
+                                                                {sidebar_item_icon(id)}
                                                             }
                                                             span { class: "dx-sidebar-item-label", "{item.label}" }
                                                             if let Some(badge) = item.badge {
