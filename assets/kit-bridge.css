@@ -665,3 +665,87 @@
     padding: 16px 12px 48px;
   }
 }
+
+/* ── Command Palette (⌘K) Modal ─────────────────────────────────────────── */
+
+.kit-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 24px;
+}
+
+.kit-cmd-dialog {
+  width: min(540px, 100%);
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+.kit-cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--kit-border);
+  background: var(--kit-surface-2);
+}
+
+.kit-cmd-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--kit-fg);
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.kit-cmd-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kit-cmd-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--kit-fg-2);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.kit-cmd-item:hover {
+  background: var(--kit-surface-4);
+  color: var(--kit-fg);
+}
+
+.kit-cmd-group {
+  font-size: 0.72rem;
+  color: var(--kit-muted);
+}
+
+.kit-cmd-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--kit-muted);
+  font-size: 0.84rem;
+}
