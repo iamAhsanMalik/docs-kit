@@ -1,5 +1,5 @@
 /* ============================================================================
-   dx-dx-docs-kit — Exact dioxus-ui (Linear / GPUI) Desktop + Mobile Parity Layer
+   dx-docs-kit — Exact dioxus-ui (Linear / GPUI) Desktop + Mobile Parity Layer
    ============================================================================ */
 
 html,
@@ -150,7 +150,7 @@ body {
   --focused-border-color: #e11d48;
 }
 
-/* ── 2. Scoped Preflight Reset (replaces Tailwind Preflight) ────────────── */
+/* ── 2. Low-Specificity Scoped Preflight Reset (consumer classes always win) ── */
 
 .dx-app-shell {
   min-height: 100vh;
@@ -160,23 +160,20 @@ body {
   line-height: 1.5;
 }
 
-.dx-app-shell *,
-.dx-app-shell *::before,
-.dx-app-shell *::after {
+:where(.dx-app-shell) *,
+:where(.dx-app-shell) *::before,
+:where(.dx-app-shell) *::after {
   box-sizing: border-box;
 }
 
-.dx-app-shell button,
-.dx-app-shell input,
-.dx-app-shell select,
-.dx-app-shell textarea {
+:where(.dx-app-shell) :where(button, input, select, textarea) {
   font-family: inherit;
   font-feature-settings: inherit;
   font-variation-settings: inherit;
   color: inherit;
 }
 
-.dx-app-shell button {
+:where(.dx-app-shell) :where(button) {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -186,20 +183,18 @@ body {
   cursor: pointer;
 }
 
-.dx-app-shell a {
+:where(.dx-app-shell) :where(a) {
   color: inherit;
   text-decoration: none;
 }
 
-.dx-app-shell ul {
+:where(.dx-app-shell) :where(ul) {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.dx-app-shell button:focus-visible,
-.dx-app-shell a:focus-visible,
-.dx-app-shell input:focus-visible {
+:where(.dx-app-shell) :where(button, a, input):focus-visible {
   outline: 2px solid var(--kit-accent);
   outline-offset: 2px;
 }
@@ -226,6 +221,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: nowrap;
 }
 
 .dx-app-shell .dx-navbar-primary {
@@ -475,7 +471,7 @@ body {
 .dx-app-shell .dx-docs-sidebar-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 10.4px 24px;
+  padding: 10px 8px 24px;
 }
 
 .dx-app-shell .dx-docs-sidebar-section {
@@ -487,7 +483,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
+  padding: 5px 8px;
   background: transparent;
   border: 0;
   color: var(--kit-muted);
@@ -516,6 +512,7 @@ body {
   border: 1px solid var(--kit-border);
   color: var(--kit-muted);
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .dx-app-shell .dx-sidebar-cat-items {
@@ -529,18 +526,29 @@ body {
   position: relative;
   width: 100%;
   min-height: 29px;
-  padding: 5px 10px;
+  padding: 5px 8px;
   border-radius: 6.5px;
   background: transparent;
   border: 0;
   color: var(--kit-fg-4);
-  font-size: 0.83rem;
+  font-size: 0.825rem;
   font-weight: 450;
+  text-transform: none;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   text-align: left;
+  white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .dx-sidebar-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dx-app-shell .dx-docs-sidebar-link:hover {
@@ -715,7 +723,7 @@ body {
   font-size: 0.76rem;
 }
 
-/* ── 5. Hero & Typography Parity ────────────────────────────────────────── */
+/* ── 5. Hero & Typography Parity (overrides hero.css 56px lowercase) ────── */
 
 .dx-app-shell .dx-hero-shell {
   position: relative;
@@ -727,18 +735,32 @@ body {
     radial-gradient(620px 240px at 14% -10%, var(--kit-accent-soft), transparent 70%),
     var(--kit-surface-1);
   overflow: hidden;
+  text-align: left;
 }
 
+.dx-app-shell .dx-hero-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-transform: none;
+}
+
+.dx-app-shell .dx-hero-subtitle,
 .dx-app-shell .dx-docs-eyebrow,
 .dx-app-shell .dx-kicker {
   display: inline-block;
   font-family: var(--kit-mono);
   font-size: 0.76rem;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--kit-muted);
-  margin-bottom: 10px;
+  margin: 0 0 4px;
 }
 
 .dx-app-shell .dx-hero-title,
@@ -748,6 +770,7 @@ body {
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.025em;
+  text-transform: none;
   color: var(--kit-fg);
 }
 
@@ -803,6 +826,8 @@ body {
   border: 1px solid transparent;
   font-size: 0.84rem;
   font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.01em;
   transition: background-color 140ms ease;
 }
 
@@ -1214,6 +1239,7 @@ body {
   .dx-app-shell .dx-navbar-inner {
     padding: 0 12px;
     gap: 6px;
+    flex-wrap: nowrap;
   }
   .dx-app-shell .dx-docs-layout,
   .dx-app-shell .dx-docs-layout.dx-docs-layout-compact {
@@ -1232,6 +1258,9 @@ body {
   }
   .dx-app-shell .dx-hero-shell {
     padding: 20px 16px;
+  }
+  .dx-app-shell .dx-hero-heading {
+    font-size: inherit;
   }
   .dx-app-shell .dx-hero-title,
   .dx-app-shell .dx-h1 {
