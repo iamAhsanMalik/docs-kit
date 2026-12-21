@@ -455,7 +455,7 @@ pub fn DocsShell(
                         button {
                             r#type: "button",
                             class: "dx-search-trigger",
-                            "aria-label": "Search documentation (Command K)",
+                            title: "Search docs (Command K)",
                             onclick: move |_| {
                                 cmd_query.set(String::new());
                                 cmd_open.set(true);
