@@ -12,6 +12,8 @@ use dioxus::prelude::*;
 
 use crate::theme::{AccentTheme, ColorTheme};
 
+const DX_THEME_CSS: Asset = asset!("/assets/dx-components-theme.css");
+const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
 const MAIN_CSS: Asset = asset!("/assets/main.css");
 const LINEAR_SHELL_CSS: Asset = asset!("/assets/linear-shell.css");
 const HERO_CSS: Asset = asset!("/assets/hero.css");
@@ -267,6 +269,8 @@ pub fn DocsShell(
     };
 
     rsx! {
+        document::Stylesheet { href: DX_THEME_CSS }
+        document::Stylesheet { href: TAILWIND_CSS }
         document::Stylesheet { href: MAIN_CSS }
         document::Stylesheet { href: LINEAR_SHELL_CSS }
         document::Stylesheet { href: HERO_CSS }
