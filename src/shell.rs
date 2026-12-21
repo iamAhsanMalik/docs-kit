@@ -1,6 +1,10 @@
 //! Exact `dioxus-ui` 3-column documentation shell powered by `linear-shell.css`,
-//! `main.css`, and `hero.css` with `⌘K` Command Palette, collapsible sidebar,
-//! 4 live accent dots, and crisp inline SVG icons (zero `document::eval`).
+//! `main.css`, `hero.css`, and `kit-bridge.css` with:
+//! - Desktop sticky navbar, `⌘K` Command Palette, 4 live accent dots, collapsible sidebar
+//! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
+//!   and slide-up bottom sheets (`.dx-bottom-sheet`)
+//! - Automatic Previous / Next footer pager (`.dx-component-pager`)
+//! - Strictly zero `document::eval`.
 
 use std::collections::HashSet;
 
@@ -12,6 +16,13 @@ const MAIN_CSS: Asset = asset!("/assets/main.css");
 const LINEAR_SHELL_CSS: Asset = asset!("/assets/linear-shell.css");
 const HERO_CSS: Asset = asset!("/assets/hero.css");
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MobileSheet {
+    None,
+    Browse,
+    Theme,
+}
 
 /// Sidebar navigation entry.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -79,14 +90,14 @@ pub fn DocsShell(
     let mut cmd_open = use_signal(|| false);
     let mut cmd_query = use_signal(String::new);
     let mut compact_sidebar = use_signal(|| false);
-    let mut mobile_open = use_signal(|| false);
+    let mut mobile_sheet = use_signal(|| MobileSheet::None);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
 
     let cur_theme = *theme.read();
     let cur_accent = *accent.read();
     let is_light = cur_theme == ColorTheme::Light;
     let is_compact = *compact_sidebar.read();
-    let is_mobile = *mobile_open.read();
+    let cur_sheet = *mobile_sheet.read();
     let is_cmd = *cmd_open.read();
     let q = filter_query.read().trim().to_lowercase();
     let cq = cmd_query.read().trim().to_lowercase();
@@ -99,6 +110,16 @@ pub fn DocsShell(
         .unwrap_or(home_id);
     let first_doc_id = nav_items.get(1).map(|n| n.id).unwrap_or(home_id);
 
+    let active_idx = nav_items.iter().position(|n| n.id == active_id);
+    let prev_entry = active_idx.and_then(|i| {
+        if i > 0 {
+            nav_items.get(i - 1).copied()
+        } else {
+            None
+        }
+    });
+    let next_entry = active_idx.and_then(|i| nav_items.get(i + 1).copied());
+
     let cmd_matches: Vec<NavEntry> = nav_items
         .iter()
         .copied()
@@ -106,16 +127,20 @@ pub fn DocsShell(
             cq.is_empty()
                 || item.label.to_lowercase().contains(&cq)
                 || item.group.to_lowercase().contains(&cq)
+                || item.id.to_lowercase().contains(&cq)
         })
         .collect();
 
+    let collapsed_snapshot = collapsed_groups.read().clone();
+
     let render_sidebar_nav = |close_mobile: bool| {
-        let collapsed_snapshot = collapsed_groups.read().clone();
+        let q = q.clone();
+        let collapsed_snapshot = collapsed_snapshot.clone();
         rsx! {
             div { class: "dx-sidebar-toolbar",
                 input {
-                    r#type: "search",
                     class: "dx-sidebar-filter",
+                    r#type: "search",
                     placeholder: "Filter...",
                     "aria-label": "Filter documentation navigation",
                     value: "{filter_query}",
@@ -138,8 +163,9 @@ pub fn DocsShell(
                             view_box: "0 0 24 24",
                             fill: "none",
                             stroke: "currentColor",
-                            stroke_width: "2",
-                            "aria-hidden": "true",
+                            stroke_width: "1.8",
+                            stroke_linecap: "round",
+                            stroke_linejoin: "round",
                             rect { x: "3", y: "3", width: "18", height: "18", rx: "2" }
                             line { x1: "9", y1: "3", x2: "9", y2: "21" }
                         }
@@ -158,7 +184,7 @@ pub fn DocsShell(
                                 item.group == g
                                     && (q.is_empty()
                                         || item.label.to_lowercase().contains(&q)
-                                        || item.group.to_lowercase().contains(&q))
+                                        || item.id.to_lowercase().contains(&q))
                             })
                             .collect();
                         let count = items.len();
@@ -202,27 +228,28 @@ pub fn DocsShell(
                                                             onclick: move |_| {
                                                                 on_select.call(id);
                                                                 if close_mobile {
-                                                                    mobile_open.set(false);
+                                                                    mobile_sheet.set(MobileSheet::None);
                                                                 }
                                                             },
-                                                            span { class: "dx-sidebar-link-main",
+                                                            span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
                                                                 svg {
-                                                                    class: "dx-sidebar-item-icon",
                                                                     width: "14",
                                                                     height: "14",
                                                                     view_box: "0 0 24 24",
                                                                     fill: "none",
                                                                     stroke: "currentColor",
-                                                                    stroke_width: "2",
-                                                                    "aria-hidden": "true",
-                                                                    rect { x: "3", y: "12", width: "4", height: "9", rx: "1" }
-                                                                    rect { x: "10", y: "7", width: "4", height: "14", rx: "1" }
-                                                                    rect { x: "17", y: "3", width: "4", height: "18", rx: "1" }
+                                                                    stroke_width: "1.8",
+                                                                    stroke_linecap: "round",
+                                                                    stroke_linejoin: "round",
+                                                                    rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
+                                                                    rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
+                                                                    rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
+                                                                    rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
                                                                 }
-                                                                span { class: "dx-sidebar-link-label", "{item.label}" }
                                                             }
+                                                            span { class: "dx-sidebar-item-label", "{item.label}" }
                                                             if let Some(badge) = item.badge {
-                                                                span { class: "dx-sidebar-count-pill", "{badge}" }
+                                                                span { class: "dx-sidebar-cat-count", "{badge}" }
                                                             }
                                                         }
                                                     }
@@ -246,19 +273,20 @@ pub fn DocsShell(
         document::Stylesheet { href: KIT_BRIDGE_CSS }
 
         div {
-            class: "dx-app-shell kit-app-shell",
-            "data-theme": cur_theme.as_str(),
-            "data-accent": cur_accent.as_str(),
+            class: if is_light { "dx-app-shell light" } else { "dx-app-shell dark" },
+            "data-theme": cur_theme.as_attr(),
+            "data-accent": cur_accent.as_attr(),
             onkeydown: move |evt| {
-                if evt.key() == Key::Named(NamedKey::Escape) {
+                let key = evt.key();
+                if key == Key::Escape {
                     if *cmd_open.read() {
                         cmd_open.set(false);
                     }
-                    if *mobile_open.read() {
-                        mobile_open.set(false);
+                    if *mobile_sheet.read() != MobileSheet::None {
+                        mobile_sheet.set(MobileSheet::None);
                     }
-                } else if (evt.modifiers().ctrl() || evt.modifiers().meta())
-                    && matches!(evt.key(), Key::Character(ref c) if c.eq_ignore_ascii_case("k"))
+                } else if (evt.modifiers().meta() || evt.modifiers().ctrl())
+                    && matches!(key, Key::Character(ref s) if s.eq_ignore_ascii_case("k"))
                 {
                     evt.prevent_default();
                     let next = !*cmd_open.read();
@@ -271,47 +299,28 @@ pub fn DocsShell(
                     div { class: "dx-navbar-primary",
                         button {
                             r#type: "button",
-                            class: "dx-icon-btn kit-mobile-btn",
-                            "aria-label": "Toggle documentation menu",
-                            "aria-expanded": if is_mobile { "true" } else { "false" },
-                            onclick: move |_| {
-                                let cur = *mobile_open.read();
-                                mobile_open.set(!cur);
-                            },
-                            svg {
-                                width: "16",
-                                height: "16",
-                                view_box: "0 0 24 24",
-                                fill: "none",
-                                stroke: "currentColor",
-                                stroke_width: "2",
-                                "aria-hidden": "true",
-                                line { x1: "3", y1: "6", x2: "21", y2: "6" }
-                                line { x1: "3", y1: "12", x2: "21", y2: "12" }
-                                line { x1: "3", y1: "18", x2: "21", y2: "18" }
-                            }
-                        }
-                        button {
-                            r#type: "button",
                             class: "dx-navbar-brand",
                             onclick: move |_| {
                                 on_select.call(home_id);
-                                mobile_open.set(false);
+                                mobile_sheet.set(MobileSheet::None);
                             },
                             svg {
-                                width: "22",
-                                height: "22",
+                                width: "20",
+                                height: "20",
                                 view_box: "0 0 32 32",
+                                fill: "none",
                                 "aria-hidden": "true",
-                                rect { width: "32", height: "32", rx: "8", fill: "#101013", stroke: "#232329", stroke_width: "1.5" }
-                                rect { x: "6", y: "17", width: "4.5", height: "9", rx: "1.5", fill: "#5e6ad2" }
-                                rect { x: "13.75", y: "11", width: "4.5", height: "15", rx: "1.5", fill: "#38bdf8" }
-                                rect { x: "21.5", y: "6", width: "4.5", height: "20", rx: "1.5", fill: "#10b981" }
+                                rect { width: "32", height: "32", rx: "8", fill: "currentColor", fill_opacity: "0.10" }
+                                rect { x: "6", y: "17", width: "5", height: "9", rx: "1.5", fill: "#5e6ad2" }
+                                rect { x: "13.5", y: "11", width: "5", height: "15", rx: "1.5", fill: "#38bdf8" }
+                                rect { x: "21", y: "6", width: "5", height: "20", rx: "1.5", fill: "#10b981" }
                             }
                             span { "{brand_name}" }
                         }
+
                         span { class: "dx-version-badge", "{version}" }
-                        nav { class: "dx-navbar-nav", "aria-label": "Top links",
+
+                        nav { class: "dx-navbar-nav", "aria-label": "Primary navigation",
                             button {
                                 r#type: "button",
                                 class: if active_id == home_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
@@ -320,7 +329,7 @@ pub fn DocsShell(
                             }
                             button {
                                 r#type: "button",
-                                class: if active_id == first_doc_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
+                                class: if active_id != home_id && active_id != first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
                                 onclick: move |_| on_select.call(first_doc_id),
                                 "Docs"
                             }
@@ -335,25 +344,27 @@ pub fn DocsShell(
 
                     div { class: "dx-navbar-utilities",
                         if let Some(extra) = header_extra {
-                            {extra}
+                            div { class: "kit-header-extra", {extra} }
                         }
+
                         button {
                             r#type: "button",
                             class: "dx-search-trigger",
-                            "aria-label": "Search documentation (Ctrl+K)",
+                            "aria-label": "Search documentation (Command K)",
                             onclick: move |_| {
                                 cmd_query.set(String::new());
                                 cmd_open.set(true);
                             },
                             span { class: "dx-search-trigger-left",
                                 svg {
-                                    width: "13",
-                                    height: "13",
+                                    width: "14",
+                                    height: "14",
                                     view_box: "0 0 24 24",
                                     fill: "none",
                                     stroke: "currentColor",
                                     stroke_width: "2",
-                                    "aria-hidden": "true",
+                                    stroke_linecap: "round",
+                                    stroke_linejoin: "round",
                                     circle { cx: "11", cy: "11", r: "8" }
                                     line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
                                 }
@@ -361,60 +372,60 @@ pub fn DocsShell(
                             }
                             kbd { class: "dx-kbd", "⌘K" }
                         }
-                        div {
-                            class: "dx-accent-group",
-                            role: "group",
-                            "aria-label": "Accent color theme",
-                            button {
-                                r#type: "button",
-                                class: if cur_accent == AccentTheme::Neutral { "dx-accent-dot dx-accent-dot-neutral dx-accent-dot-active" } else { "dx-accent-dot dx-accent-dot-neutral" },
-                                "aria-label": "Neutral accent",
-                                "aria-pressed": if cur_accent == AccentTheme::Neutral { "true" } else { "false" },
-                                onclick: move |_| accent.set(AccentTheme::Neutral),
-                            }
-                            button {
-                                r#type: "button",
-                                class: if cur_accent == AccentTheme::Ocean { "dx-accent-dot dx-accent-dot-ocean dx-accent-dot-active" } else { "dx-accent-dot dx-accent-dot-ocean" },
-                                "aria-label": "Ocean accent",
-                                "aria-pressed": if cur_accent == AccentTheme::Ocean { "true" } else { "false" },
-                                onclick: move |_| accent.set(AccentTheme::Ocean),
-                            }
-                            button {
-                                r#type: "button",
-                                class: if cur_accent == AccentTheme::Emerald { "dx-accent-dot dx-accent-dot-emerald dx-accent-dot-active" } else { "dx-accent-dot dx-accent-dot-emerald" },
-                                "aria-label": "Emerald accent",
-                                "aria-pressed": if cur_accent == AccentTheme::Emerald { "true" } else { "false" },
-                                onclick: move |_| accent.set(AccentTheme::Emerald),
-                            }
-                            button {
-                                r#type: "button",
-                                class: if cur_accent == AccentTheme::Rose { "dx-accent-dot dx-accent-dot-rose dx-accent-dot-active" } else { "dx-accent-dot dx-accent-dot-rose" },
-                                "aria-label": "Rose accent",
-                                "aria-pressed": if cur_accent == AccentTheme::Rose { "true" } else { "false" },
-                                onclick: move |_| accent.set(AccentTheme::Rose),
+
+                        div { class: "dx-accent-group", role: "group", "aria-label": "Accent color",
+                            for opt in AccentTheme::ALL {
+                                {
+                                    let is_sel = cur_accent == opt;
+                                    let dot_cls = match opt {
+                                        AccentTheme::Neutral => "dx-accent-dot dx-accent-dot-neutral",
+                                        AccentTheme::Ocean => "dx-accent-dot dx-accent-dot-ocean",
+                                        AccentTheme::Emerald => "dx-accent-dot dx-accent-dot-emerald",
+                                        AccentTheme::Rose => "dx-accent-dot dx-accent-dot-rose",
+                                    };
+                                    let full_cls = if is_sel {
+                                        format!("{dot_cls} dx-accent-dot-active")
+                                    } else {
+                                        dot_cls.to_string()
+                                    };
+                                    rsx! {
+                                        button {
+                                            key: "{opt.as_attr()}",
+                                            r#type: "button",
+                                            class: "{full_cls}",
+                                            title: "{opt.label()} accent",
+                                            "aria-label": "{opt.label()} accent",
+                                            "aria-pressed": if is_sel { "true" } else { "false" },
+                                            onclick: move |_| accent.set(opt),
+                                        }
+                                    }
+                                }
                             }
                         }
+
                         a {
                             class: "dx-icon-btn",
                             href: "{github_url}",
                             target: "_blank",
                             rel: "noopener noreferrer",
-                            "aria-label": "Open GitHub repository",
+                            title: "GitHub repository",
+                            "aria-label": "GitHub repository",
                             svg {
                                 width: "16",
                                 height: "16",
                                 view_box: "0 0 24 24",
                                 fill: "currentColor",
-                                "aria-hidden": "true",
-                                path { d: "M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.03 11.03 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" }
+                                path { d: "M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" }
                             }
                         }
+
                         button {
                             r#type: "button",
                             class: "dx-dark-mode-toggle",
                             "data-testid": "toggle-theme",
-                            "aria-label": if is_light { "Switch to dark theme" } else { "Switch to light theme" },
                             "aria-pressed": if is_light { "true" } else { "false" },
+                            "aria-label": if is_light { "Switch to dark theme" } else { "Switch to light theme" },
+                            title: if is_light { "Switch to dark theme" } else { "Switch to light theme" },
                             onclick: move |_| {
                                 let next = theme.read().toggle();
                                 theme.set(next);
@@ -427,7 +438,8 @@ pub fn DocsShell(
                                     fill: "none",
                                     stroke: "currentColor",
                                     stroke_width: "2",
-                                    "aria-hidden": "true",
+                                    stroke_linecap: "round",
+                                    stroke_linejoin: "round",
                                     path { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }
                                 }
                             } else {
@@ -438,16 +450,17 @@ pub fn DocsShell(
                                     fill: "none",
                                     stroke: "currentColor",
                                     stroke_width: "2",
-                                    "aria-hidden": "true",
-                                    circle { cx: "12", cy: "12", r: "5" }
-                                    line { x1: "12", y1: "1", x2: "12", y2: "3" }
-                                    line { x1: "12", y1: "21", x2: "12", y2: "23" }
-                                    line { x1: "4.22", y1: "4.22", x2: "5.64", y2: "5.64" }
-                                    line { x1: "18.36", y1: "18.36", x2: "19.78", y2: "19.78" }
-                                    line { x1: "1", y1: "12", x2: "3", y2: "12" }
-                                    line { x1: "21", y1: "12", x2: "23", y2: "12" }
-                                    line { x1: "4.22", y1: "19.78", x2: "5.64", y2: "18.36" }
-                                    line { x1: "18.36", y1: "5.64", x2: "19.78", y2: "4.22" }
+                                    stroke_linecap: "round",
+                                    stroke_linejoin: "round",
+                                    circle { cx: "12", cy: "12", r: "4" }
+                                    line { x1: "12", y1: "2", x2: "12", y2: "4" }
+                                    line { x1: "12", y1: "20", x2: "12", y2: "22" }
+                                    line { x1: "4.93", y1: "4.93", x2: "6.34", y2: "6.34" }
+                                    line { x1: "17.66", y1: "17.66", x2: "19.07", y2: "19.07" }
+                                    line { x1: "2", y1: "12", x2: "4", y2: "12" }
+                                    line { x1: "20", y1: "12", x2: "22", y2: "12" }
+                                    line { x1: "6.34", y1: "17.66", x2: "4.93", y2: "19.07" }
+                                    line { x1: "19.07", y1: "4.93", x2: "17.66", y2: "6.34" }
                                 }
                             }
                         }
@@ -455,6 +468,7 @@ pub fn DocsShell(
                 }
             }
 
+            // ── Command Palette (⌘K) Modal ────────────────────────────────
             if is_cmd {
                 div {
                     class: "kit-cmd-backdrop",
@@ -467,10 +481,10 @@ pub fn DocsShell(
                         onclick: move |evt| evt.stop_propagation(),
                         div { class: "kit-cmd-head",
                             input {
-                                r#type: "search",
                                 class: "kit-cmd-input",
-                                placeholder: "Jump to chart, guide, or API...",
+                                r#type: "search",
                                 autofocus: true,
+                                placeholder: "Search pages, charts, APIs...",
                                 value: "{cmd_query}",
                                 oninput: move |evt| cmd_query.set(evt.value()),
                             }
@@ -508,35 +522,111 @@ pub fn DocsShell(
                 }
             }
 
-            if is_mobile {
+            // ── Mobile Bottom Sheets (Browse & Theme, matching dioxus-ui) ─
+            if cur_sheet != MobileSheet::None {
                 div {
-                    class: "kit-mobile-backdrop",
-                    onclick: move |_| mobile_open.set(false),
-                    aside {
-                        class: "kit-mobile-drawer",
-                        "aria-label": "Mobile documentation menu",
+                    class: "dx-sheet-backdrop",
+                    onclick: move |_| mobile_sheet.set(MobileSheet::None),
+                    div {
+                        class: "dx-bottom-sheet",
+                        role: "dialog",
+                        "aria-modal": "true",
+                        "aria-label": if cur_sheet == MobileSheet::Browse { "Browse documentation" } else { "Theme and accent settings" },
                         onclick: move |evt| evt.stop_propagation(),
-                        div { class: "kit-mobile-head",
-                            span { class: "kit-brand-name", "{brand_name}" }
+                        div { class: "dx-sheet-handle", "aria-hidden": "true" }
+                        div { class: "dx-sheet-header",
+                            span { class: "dx-sheet-title",
+                                if cur_sheet == MobileSheet::Browse { "Browse" } else { "Appearance" }
+                            }
                             button {
                                 r#type: "button",
-                                class: "kit-pill-btn",
-                                onclick: move |_| mobile_open.set(false),
-                                "Close"
+                                class: "dx-sheet-done",
+                                onclick: move |_| mobile_sheet.set(MobileSheet::None),
+                                "Done"
                             }
                         }
-                        {render_sidebar_nav(true)}
+                        div { class: "dx-sheet-body",
+                            if cur_sheet == MobileSheet::Browse {
+                                {render_sidebar_nav(true)}
+                            } else {
+                                div { class: "dx-sheet-section-label", "Color mode" }
+                                div { class: "dx-sheet-option-grid",
+                                    button {
+                                        r#type: "button",
+                                        class: if !is_light { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
+                                        onclick: move |_| theme.set(ColorTheme::Dark),
+                                        "Dark"
+                                    }
+                                    button {
+                                        r#type: "button",
+                                        class: if is_light { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
+                                        onclick: move |_| theme.set(ColorTheme::Light),
+                                        "Light"
+                                    }
+                                }
+                                div { class: "dx-sheet-section-label", "Accent" }
+                                div { class: "dx-sheet-option-grid",
+                                    for opt in AccentTheme::ALL {
+                                        {
+                                            let is_sel = cur_accent == opt;
+                                            let dot_cls = match opt {
+                                                AccentTheme::Neutral => "dx-accent-dot dx-accent-dot-neutral",
+                                                AccentTheme::Ocean => "dx-accent-dot dx-accent-dot-ocean",
+                                                AccentTheme::Emerald => "dx-accent-dot dx-accent-dot-emerald",
+                                                AccentTheme::Rose => "dx-accent-dot dx-accent-dot-rose",
+                                            };
+                                            rsx! {
+                                                button {
+                                                    key: "sheet-accent-{opt.as_attr()}",
+                                                    r#type: "button",
+                                                    class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
+                                                    onclick: move |_| accent.set(opt),
+                                                    span { class: "{dot_cls}", "aria-hidden": "true" }
+                                                    span { "{opt.label()}" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
 
+            // ── 3-Column Desktop Layout ───────────────────────────────────
             div {
                 class: if is_compact { "dx-docs-layout dx-docs-layout-compact" } else { "dx-docs-layout" },
                 aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
                     {render_sidebar_nav(false)}
                 }
-                main { class: "kit-main",
+                main { class: "kit-main dx-docs-content",
                     {children}
+
+                    if prev_entry.is_some() || next_entry.is_some() {
+                        nav { class: "dx-component-pager", "aria-label": "Page navigation",
+                            if let Some(prev) = prev_entry {
+                                button {
+                                    r#type: "button",
+                                    class: "dx-pager-card",
+                                    onclick: move |_| on_select.call(prev.id),
+                                    span { class: "dx-pager-dir", "← Previous" }
+                                    span { class: "dx-pager-name", "{prev.label}" }
+                                }
+                            } else {
+                                div {}
+                            }
+                            if let Some(next) = next_entry {
+                                button {
+                                    r#type: "button",
+                                    class: "dx-pager-card dx-pager-next",
+                                    onclick: move |_| on_select.call(next.id),
+                                    span { class: "dx-pager-dir", "Next →" }
+                                    span { class: "dx-pager-name", "{next.label}" }
+                                }
+                            }
+                        }
+                    }
                 }
                 aside { class: "dx-right-panel kit-rail", "aria-label": "On this page",
                     div { class: "kit-rail-section",
@@ -566,6 +656,135 @@ pub fn DocsShell(
                             }
                         }
                     }
+                }
+            }
+
+            // ── Mobile Fixed Bottom Navigation Bar (<= 820px, exact dioxus-ui) ──
+            nav { class: "dx-mobile-bottom-nav", "aria-label": "Mobile navigation",
+                button {
+                    r#type: "button",
+                    class: if active_id == home_id && cur_sheet == MobileSheet::None && !is_cmd {
+                        "dx-mobile-nav-item dx-mobile-nav-item-active"
+                    } else {
+                        "dx-mobile-nav-item"
+                    },
+                    onclick: move |_| {
+                        mobile_sheet.set(MobileSheet::None);
+                        cmd_open.set(false);
+                        on_select.call(home_id);
+                    },
+                    svg {
+                        width: "16",
+                        height: "16",
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "2",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
+                        rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
+                        rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
+                        rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
+                    }
+                    span { "Overview" }
+                }
+                button {
+                    r#type: "button",
+                    class: if cur_sheet == MobileSheet::Browse {
+                        "dx-mobile-nav-item dx-mobile-nav-item-active"
+                    } else {
+                        "dx-mobile-nav-item"
+                    },
+                    "aria-expanded": if cur_sheet == MobileSheet::Browse { "true" } else { "false" },
+                    onclick: move |_| {
+                        cmd_open.set(false);
+                        let next = if cur_sheet == MobileSheet::Browse {
+                            MobileSheet::None
+                        } else {
+                            MobileSheet::Browse
+                        };
+                        mobile_sheet.set(next);
+                    },
+                    svg {
+                        width: "16",
+                        height: "16",
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "2",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        line { x1: "4", y1: "6", x2: "20", y2: "6" }
+                        line { x1: "4", y1: "12", x2: "20", y2: "12" }
+                        line { x1: "4", y1: "18", x2: "20", y2: "18" }
+                    }
+                    span { "Browse" }
+                }
+                button {
+                    r#type: "button",
+                    class: if is_cmd {
+                        "dx-mobile-nav-item dx-mobile-nav-item-active"
+                    } else {
+                        "dx-mobile-nav-item"
+                    },
+                    "aria-expanded": if is_cmd { "true" } else { "false" },
+                    onclick: move |_| {
+                        mobile_sheet.set(MobileSheet::None);
+                        cmd_query.set(String::new());
+                        cmd_open.set(!is_cmd);
+                    },
+                    svg {
+                        width: "16",
+                        height: "16",
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "2",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        circle { cx: "11", cy: "11", r: "8" }
+                        line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                    }
+                    span { "Search" }
+                }
+                button {
+                    r#type: "button",
+                    class: if cur_sheet == MobileSheet::Theme {
+                        "dx-mobile-nav-item dx-mobile-nav-item-active"
+                    } else {
+                        "dx-mobile-nav-item"
+                    },
+                    "aria-expanded": if cur_sheet == MobileSheet::Theme { "true" } else { "false" },
+                    onclick: move |_| {
+                        cmd_open.set(false);
+                        let next = if cur_sheet == MobileSheet::Theme {
+                            MobileSheet::None
+                        } else {
+                            MobileSheet::Theme
+                        };
+                        mobile_sheet.set(next);
+                    },
+                    svg {
+                        width: "16",
+                        height: "16",
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "2",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        line { x1: "21", y1: "4", x2: "14", y2: "4" }
+                        line { x1: "10", y1: "4", x2: "3", y2: "4" }
+                        line { x1: "21", y1: "12", x2: "12", y2: "12" }
+                        line { x1: "8", y1: "12", x2: "3", y2: "12" }
+                        line { x1: "21", y1: "20", x2: "16", y2: "20" }
+                        line { x1: "12", y1: "20", x2: "3", y2: "20" }
+                        line { x1: "14", y1: "2", x2: "14", y2: "6" }
+                        line { x1: "8", y1: "10", x2: "8", y2: "14" }
+                        line { x1: "16", y1: "18", x2: "16", y2: "22" }
+                    }
+                    span { "Theme" }
                 }
             }
         }
