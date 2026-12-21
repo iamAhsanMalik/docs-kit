@@ -31,11 +31,11 @@ impl ColorTheme {
 /// Supported live accent swatches matching `dioxus-ui`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum AccentTheme {
+    /// Neutral monochrome (`#e4e4e7` / `#18181b`).
+    Neutral,
     /// Ocean indigo (`#5e6ad2`).
     #[default]
     Ocean,
-    /// Neutral monochrome (`#e4e4e7` / `#18181b`).
-    Neutral,
     /// Emerald green (`#10b981`).
     Emerald,
     /// Rose crimson (`#f43f5e`).
@@ -43,13 +43,31 @@ pub enum AccentTheme {
 }
 
 impl AccentTheme {
+    /// All supported accent swatches in display order.
+    pub const ALL: [AccentTheme; 4] = [
+        AccentTheme::Neutral,
+        AccentTheme::Ocean,
+        AccentTheme::Emerald,
+        AccentTheme::Rose,
+    ];
+
     /// Returns the `data-accent` attribute value.
     pub fn as_str(self) -> &'static str {
         match self {
-            AccentTheme::Ocean => "ocean",
             AccentTheme::Neutral => "neutral",
+            AccentTheme::Ocean => "ocean",
             AccentTheme::Emerald => "emerald",
             AccentTheme::Rose => "rose",
+        }
+    }
+
+    /// Human-readable swatch label.
+    pub fn label(self) -> &'static str {
+        match self {
+            AccentTheme::Neutral => "Neutral",
+            AccentTheme::Ocean => "Ocean",
+            AccentTheme::Emerald => "Emerald",
+            AccentTheme::Rose => "Rose",
         }
     }
 }

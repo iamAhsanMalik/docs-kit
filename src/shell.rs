@@ -274,11 +274,11 @@ pub fn DocsShell(
 
         div {
             class: if is_light { "dx-app-shell light" } else { "dx-app-shell dark" },
-            "data-theme": cur_theme.as_attr(),
-            "data-accent": cur_accent.as_attr(),
+            "data-theme": cur_theme.as_str(),
+            "data-accent": cur_accent.as_str(),
             onkeydown: move |evt| {
                 let key = evt.key();
-                if key == Key::Escape {
+                if key == Key::Named(NamedKey::Escape) {
                     if *cmd_open.read() {
                         cmd_open.set(false);
                     }
@@ -390,7 +390,7 @@ pub fn DocsShell(
                                     };
                                     rsx! {
                                         button {
-                                            key: "{opt.as_attr()}",
+                                            key: "{opt.as_str()}",
                                             r#type: "button",
                                             class: "{full_cls}",
                                             title: "{opt.label()} accent",
@@ -577,7 +577,7 @@ pub fn DocsShell(
                                             };
                                             rsx! {
                                                 button {
-                                                    key: "sheet-accent-{opt.as_attr()}",
+                                                    key: "sheet-accent-{opt.as_str()}",
                                                     r#type: "button",
                                                     class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
                                                     onclick: move |_| accent.set(opt),
