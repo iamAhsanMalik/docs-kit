@@ -1,7 +1,7 @@
 //! Shared Dioxus 0.8 documentation design system (`dx-docs-kit`).
 //!
 //! Bundles verbatim `dioxus-ui` stylesheets (`main.css`, `linear-shell.css`, `hero.css`)
-//! with a zero-`document::eval` 3-column [`DocsShell`], [`DocsHero`], GPUI [`PreviewWindow`],
+//! with a zero-`document::eval` 3-column [`shell::DocsShell`], [`hero::DocsHero`], GPUI [`window::PreviewWindow`],
 //! and API reference table components.
 
 #![warn(missing_docs)]
