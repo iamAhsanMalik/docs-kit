@@ -1,31 +1,30 @@
-//! Typed Markdown-first documentation IR (`DocBlock`, `DocPage`, `CodeGroupEntry`)
-//! and Dioxus renderer (`MarkdownPage`) with interactive component slots,
-//! keeping the browser bundle free of heavy parser or highlighter dependencies.
+//! Typed Markdown-first documentation IR (`DocBlock`, `DocPage`, `DocStep`)
+//! and Dioxus renderer (`MarkdownPage`) with interactive component slots.
+//! Keeps the WASM bundle free of heavy parser or highlighter crates.
 
 use dioxus::prelude::*;
 
-use crate::docs::{Callout, CalloutKind, CodeTabs, CodeTab, DocHeader, Step, Steps};
+use crate::docs::{Callout, CalloutKind, CodeTab, CodeTabs, DocHeader, Step, Steps};
 use crate::shell::{NavEntry, TocEntry};
 use crate::tables::{CodeBlock, PartRow, PartsTable, PropRow, PropsTable};
 
-/// Named entry inside a [`DocBlock::CodeGroup`].
+/// Single numbered step inside [`DocBlock::Steps`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct CodeGroupEntry {
-    /// Tab label (e.g. `"Cargo.toml"`, `"Rust"`, `"CLI"`).
-    pub label: &'static str,
-    /// Optional language tag for syntax theming.
-    pub lang: Option<&'static str>,
-    /// Source snippet or command.
-    pub code: &'static str,
+pub struct DocStep {
+    /// Step number badge (e.g. `"1"`).
+    pub number: &'static str,
+    /// Step heading.
+    pub title: &'static str,
+    /// Body HTML or plain text.
+    pub body: &'static str,
 }
 
 /// Typed intermediate representation for Markdown-first documentation blocks.
 ///
-/// Can be authored directly in Rust or emitted at build time by a host-side
-/// Markdown/GFM compiler (e.g. `pulldown-cmark` + CSS-class token highlighting).
+/// Author directly in Rust or generate at build time with `dx-docs-md`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DocBlock {
-    /// Section heading with automatic anchor ID and optional TOC participation.
+    /// Section heading with slugified anchor ID (`2`..=`6`).
     Heading {
         /// Heading level (`2`..=`6`).
         level: u8,
@@ -42,32 +41,27 @@ pub enum DocBlock {
         kind: CalloutKind,
         /// Optional title override.
         title: Option<&'static str>,
-        /// Body text or pre-rendered HTML.
+        /// Body HTML or plain text.
         body: &'static str,
     },
-    /// Single fenced code block with optional filename/title.
+    /// Single fenced code block with optional filename/title and pre-highlighted HTML.
     CodeBlock {
         /// Header label or filename.
         title: &'static str,
-        /// Source code.
+        /// Raw source code (copied on click).
         code: &'static str,
+        /// Optional pre-highlighted HTML spans (`<span class="kit-syn-*">`).
+        highlighted_html: Option<&'static str>,
     },
-    /// Tabbed code group.
-    CodeGroup(&'static [CodeGroupEntry]),
-    /// Vertical numbered step.
-    Step {
-        /// Step number badge.
-        number: &'static str,
-        /// Step title.
-        title: &'static str,
-        /// Body HTML or text.
-        body: &'static str,
-    },
+    /// Tabbed code group reusing [`CodeTab`].
+    CodeGroup(&'static [CodeTab]),
+    /// Vertical numbered steps rendered inside a single `<ol class="kit-steps">`.
+    Steps(&'static [DocStep]),
     /// 4-column API props table.
     PropsTable(&'static [PropRow]),
     /// 3-column component parts table.
     PartsTable(&'static [PartRow]),
-    /// Embedded interactive Dioxus slot resolved by `name` in [`MarkdownPage`].
+    /// Embedded interactive Dioxus component slot resolved by `name` in [`MarkdownPage`].
     ComponentSlot {
         /// Slot identifier (e.g. `"counter-preview"`).
         name: &'static str,
@@ -113,11 +107,10 @@ impl DocPage {
 pub fn MarkdownPage(
     /// Page definition to render.
     page: DocPage,
-    /// Optional slot renderer for embedded interactive Dioxus components.
+    /// Optional slot renderer returning live Dioxus elements for [`DocBlock::ComponentSlot`].
     #[props(default)]
-    render_slot: Option<EventHandler<&'static str>>,
+    render_slot: Option<fn(&'static str) -> Element>,
 ) -> Element {
-    let _ = render_slot;
     rsx! {
         article { class: "kit-prose-page",
             DocHeader {
@@ -158,21 +151,18 @@ pub fn MarkdownPage(
                                 div { dangerous_inner_html: "{body}" }
                             }
                         },
-                        DocBlock::CodeBlock { title, code } => rsx! {
-                            CodeBlock { key: "blk-{idx}", title, code }
+                        DocBlock::CodeBlock { title, code, highlighted_html } => rsx! {
+                            CodeBlock { key: "blk-{idx}", title, code, highlighted_html }
                         },
-                        DocBlock::CodeGroup(entries) => {
-                            let tabs: Vec<CodeTab> = entries
-                                .iter()
-                                .map(|e| CodeTab { label: e.label, code: e.code })
-                                .collect();
-                            let leaked: &'static [CodeTab] = Box::leak(tabs.into_boxed_slice());
-                            rsx! { CodeTabs { key: "blk-{idx}", tabs: leaked } }
-                        }
-                        DocBlock::Step { number, title, body } => rsx! {
+                        DocBlock::CodeGroup(tabs) => rsx! {
+                            CodeTabs { key: "blk-{idx}", tabs }
+                        },
+                        DocBlock::Steps(steps) => rsx! {
                             Steps { key: "blk-{idx}",
-                                Step { number, title,
-                                    div { dangerous_inner_html: "{body}" }
+                                for (s_idx, s) in steps.iter().enumerate() {
+                                    Step { key: "step-{s_idx}", number: s.number, title: s.title,
+                                        div { dangerous_inner_html: "{s.body}" }
+                                    }
                                 }
                             }
                         },
@@ -187,13 +177,8 @@ pub fn MarkdownPage(
                                 key: "blk-{idx}",
                                 class: "kit-prose-slot",
                                 "data-slot": "{name}",
-                                if let Some(cb) = render_slot {
-                                    button {
-                                        r#type: "button",
-                                        class: "kit-pill-btn",
-                                        onclick: move |_| cb.call(name),
-                                        "Mount slot: {name}"
-                                    }
+                                if let Some(renderer) = render_slot {
+                                    {renderer(name)}
                                 }
                             }
                         },
