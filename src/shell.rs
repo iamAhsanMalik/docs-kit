@@ -1,6 +1,9 @@
-//! Exact `dioxus-ui` 3-column documentation shell powered by `linear-shell.css`,
+//! 3-column `dioxus-ui` documentation shell powered by `linear-shell.css`,
 //! `main.css`, `hero.css`, and `kit-bridge.css` with:
-//! - Desktop sticky navbar, `⌘K` Command Palette, 4 live accent dots, collapsible icon-rail sidebar
+//! - Desktop sticky navbar, multi-version dropdown, multi-language / RTL switcher,
+//!   `⌘K` Command Palette, 4 live accent dots, and 58px collapsible icon-rail sidebar
+//! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
+//!   and optional `AI / LLM` skill & `llms.txt` box
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
 //!   and slide-up bottom sheets (`.dx-bottom-sheet`)
 //! - Automatic Previous / Next footer pager (`.dx-component-pager`)
@@ -18,6 +21,9 @@ const MAIN_CSS: Asset = asset!("/assets/main.css");
 const LINEAR_SHELL_CSS: Asset = asset!("/assets/linear-shell.css");
 const HERO_CSS: Asset = asset!("/assets/hero.css");
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
+
+const COPY_JS: &str =
+    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum MobileSheet {
@@ -57,6 +63,93 @@ pub struct SnapshotStat {
     pub value: &'static str,
 }
 
+/// Selectable documentation version entry for the navbar version switcher.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct VersionOption {
+    /// Unique version identifier passed to `on_version_change` (e.g. `"v0.2"`).
+    pub id: &'static str,
+    /// Display label shown in the trigger and dropdown menu.
+    pub label: &'static str,
+    /// Optional tag pill (e.g. `"Latest"`, `"LTS"`, `"Legacy"`).
+    pub badge: Option<&'static str>,
+}
+
+/// Selectable language / locale entry for the navbar i18n switcher.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct LocaleOption {
+    /// BCP-47 language code (e.g. `"en"`, `"ur"`, `"es"`, `"zh"`).
+    pub code: &'static str,
+    /// Short display code shown on the navbar button (e.g. `"EN"`, `"UR"`).
+    pub label: &'static str,
+    /// Native language name shown inside the dropdown menu (e.g. `"English"`, `"اردو"`).
+    pub native_label: &'static str,
+    /// Whether this locale uses right-to-left (`dir="rtl"`) layout.
+    pub rtl: bool,
+}
+
+/// Localizable chrome strings for [`DocsShell`].
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ShellLabels {
+    /// Topbar first nav item (default `"Showcase"`).
+    pub nav_showcase: &'static str,
+    /// Topbar second nav item (default `"Docs"`).
+    pub nav_docs: &'static str,
+    /// Topbar third nav item (default `"API"`).
+    pub nav_api: &'static str,
+    /// Search trigger button text (default `"Search docs..."`).
+    pub search_trigger: &'static str,
+    /// Sidebar filter placeholder (default `"Filter..."`).
+    pub sidebar_filter: &'static str,
+    /// Command palette input placeholder.
+    pub palette_placeholder: &'static str,
+    /// Command palette empty-state message.
+    pub palette_empty: &'static str,
+    /// Right-rail TOC heading (default `"ON THIS PAGE"`).
+    pub on_this_page: &'static str,
+    /// Right-rail quick install heading (default `"QUICK INSTALL"`).
+    pub quick_install: &'static str,
+    /// Right-rail library snapshot heading (default `"LIBRARY SNAPSHOT"`).
+    pub library_snapshot: &'static str,
+    /// Right-rail AI resources heading (default `"AI & LLM READY"`).
+    pub ai_resources: &'static str,
+    /// Footer pager previous label (default `"Previous"`).
+    pub previous: &'static str,
+    /// Footer pager next label (default `"Next"`).
+    pub next: &'static str,
+    /// Mobile bottom-nav Overview label.
+    pub mobile_overview: &'static str,
+    /// Mobile bottom-nav Browse label.
+    pub mobile_browse: &'static str,
+    /// Mobile bottom-nav Search label.
+    pub mobile_search: &'static str,
+    /// Mobile bottom-nav Theme label.
+    pub mobile_theme: &'static str,
+}
+
+impl Default for ShellLabels {
+    fn default() -> Self {
+        Self {
+            nav_showcase: "Showcase",
+            nav_docs: "Docs",
+            nav_api: "API",
+            search_trigger: "Search docs...",
+            sidebar_filter: "Filter...",
+            palette_placeholder: "Jump to guide, component, or API...",
+            palette_empty: "No matching documentation pages.",
+            on_this_page: "ON THIS PAGE",
+            quick_install: "QUICK INSTALL",
+            library_snapshot: "LIBRARY SNAPSHOT",
+            ai_resources: "AI & LLM READY",
+            previous: "Previous",
+            next: "Next",
+            mobile_overview: "Overview",
+            mobile_browse: "Browse",
+            mobile_search: "Search",
+            mobile_theme: "Theme",
+        }
+    }
+}
+
 /// Returns a distinct 14x14 Lucide-style SVG icon matched to the navigation entry `id`.
 fn sidebar_item_icon(id: &str) -> Element {
     match id {
@@ -79,6 +172,32 @@ fn sidebar_item_icon(id: &str) -> Element {
                 path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
             }
         },
+        s if s.contains("skill") || s.contains("ai") || s.contains("llm") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" }
+            }
+        },
+        s if s.contains("i18n") || s.contains("lang") || s.contains("locale") || s.contains("version") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                circle { cx: "12", cy: "12", r: "9" }
+                line { x1: "3", y1: "12", x2: "21", y2: "12" }
+                path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
+            }
+        },
+        s if s.contains("showcase") || s.contains("catalog") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "3", y: "3", width: "7", height: "9", rx: "1" }
+                rect { x: "14", y: "3", width: "7", height: "5", rx: "1" }
+                rect { x: "14", y: "12", width: "7", height: "9", rx: "1" }
+                rect { x: "3", y: "16", width: "7", height: "5", rx: "1" }
+            }
+        },
         s if s.contains("shell") || s.contains("layout") => rsx! {
             svg {
                 width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
@@ -94,6 +213,16 @@ fn sidebar_item_icon(id: &str) -> Element {
                 stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
                 rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
                 line { x1: "2", y1: "9", x2: "22", y2: "9" }
+            }
+        },
+        s if s.contains("doc") || s.contains("guide") || s.contains("callout") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" }
+                polyline { points: "14 2 14 8 20 8" }
+                line { x1: "8", y1: "13", x2: "16", y2: "13" }
+                line { x1: "8", y1: "17", x2: "13", y2: "17" }
             }
         },
         s if s.contains("table") || s.contains("props") => rsx! {
@@ -224,6 +353,33 @@ pub fn DocsShell(
     /// Optional extra controls rendered in the top-right navbar before the accent picker.
     #[props(default)]
     header_extra: Option<Element>,
+    /// Optional list of selectable versions; turns the version chip into an interactive switcher.
+    #[props(default)]
+    versions: &'static [VersionOption],
+    /// Currently selected version `id` (defaults to `version`).
+    #[props(default)]
+    active_version: Option<&'static str>,
+    /// Callback invoked when the user picks a version from the dropdown.
+    #[props(default)]
+    on_version_change: Option<EventHandler<&'static str>>,
+    /// Optional list of selectable languages / locales (supports LTR & RTL).
+    #[props(default)]
+    locales: &'static [LocaleOption],
+    /// Currently selected locale `code` (e.g. `"en"`, `"ur"`).
+    #[props(default)]
+    active_locale: Option<&'static str>,
+    /// Callback invoked when the user picks a locale from the dropdown.
+    #[props(default)]
+    on_locale_change: Option<EventHandler<&'static str>>,
+    /// Optional localized UI labels for shell chrome (defaults to English).
+    #[props(default)]
+    labels: Option<ShellLabels>,
+    /// Optional one-click AI Skill install command rendered in the right rail.
+    #[props(default)]
+    ai_skill_cmd: Option<&'static str>,
+    /// Optional `llms.txt` URL rendered in the right rail alongside the AI Skill box.
+    #[props(default)]
+    llms_txt_url: Option<&'static str>,
     /// Main documentation page content.
     children: Element,
 ) -> Element {
@@ -235,15 +391,37 @@ pub fn DocsShell(
     let mut compact_sidebar = use_signal(|| false);
     let mut mobile_sheet = use_signal(|| MobileSheet::None);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
+    let mut version_menu_open = use_signal(|| false);
+    let mut locale_menu_open = use_signal(|| false);
+    let mut copied_install = use_signal(|| false);
+    let mut copied_skill = use_signal(|| false);
 
+    let l = labels.unwrap_or_default();
     let cur_theme = *theme.read();
     let cur_accent = *accent.read();
     let is_light = cur_theme == ColorTheme::Light;
     let is_compact = *compact_sidebar.read();
     let cur_sheet = *mobile_sheet.read();
     let is_cmd = *cmd_open.read();
+    let is_ver_open = *version_menu_open.read();
+    let is_loc_open = *locale_menu_open.read();
+    let install_copied = *copied_install.read();
+    let skill_copied = *copied_skill.read();
     let q = filter_query.read().trim().to_lowercase();
     let cq = cmd_query.read().trim().to_lowercase();
+
+    let cur_ver_id = active_version.unwrap_or(version);
+    let cur_ver_label = versions
+        .iter()
+        .find(|v| v.id == cur_ver_id)
+        .map(|v| v.label)
+        .unwrap_or(cur_ver_id);
+
+    let cur_locale = active_locale
+        .and_then(|code| locales.iter().find(|loc| loc.code == code).copied())
+        .or_else(|| locales.first().copied());
+    let is_rtl = cur_locale.map(|loc| loc.rtl).unwrap_or(false);
+    let html_lang = cur_locale.map(|loc| loc.code).unwrap_or("en");
 
     let home_id = nav_items.first().map(|n| n.id).unwrap_or("overview");
     let first_api_id = nav_items
@@ -286,7 +464,7 @@ pub fn DocsShell(
                 input {
                     class: "dx-sidebar-filter",
                     r#type: "search",
-                    placeholder: "Filter...",
+                    placeholder: "{l.sidebar_filter}",
                     "aria-label": "Filter documentation navigation",
                     value: "{filter_query}",
                     oninput: move |evt| filter_query.set(evt.value()),
@@ -412,6 +590,8 @@ pub fn DocsShell(
             class: if is_light { "dx-app-shell light" } else { "dx-app-shell dark" },
             "data-theme": cur_theme.as_str(),
             "data-accent": cur_accent.as_str(),
+            dir: if is_rtl { "rtl" } else { "ltr" },
+            lang: "{html_lang}",
             onkeydown: move |evt| {
                 let key = evt.key();
                 if key == Key::Named(NamedKey::Escape) {
@@ -420,6 +600,12 @@ pub fn DocsShell(
                     }
                     if *mobile_sheet.read() != MobileSheet::None {
                         mobile_sheet.set(MobileSheet::None);
+                    }
+                    if *version_menu_open.read() {
+                        version_menu_open.set(false);
+                    }
+                    if *locale_menu_open.read() {
+                        locale_menu_open.set(false);
                     }
                 } else if (evt.modifiers().meta() || evt.modifiers().ctrl())
                     && matches!(key, Key::Character(ref s) if s.eq_ignore_ascii_case("k"))
@@ -454,26 +640,78 @@ pub fn DocsShell(
                             span { "{brand_name}" }
                         }
 
-                        span { class: "dx-version-badge", "{version}" }
+                        if !versions.is_empty() {
+                            div { class: "dx-version-wrap",
+                                button {
+                                    r#type: "button",
+                                    class: "dx-version-trigger",
+                                    "aria-haspopup": "menu",
+                                    "aria-expanded": if is_ver_open { "true" } else { "false" },
+                                    title: "Switch documentation version",
+                                    onclick: move |_| {
+                                        locale_menu_open.set(false);
+                                        let next = !*version_menu_open.read();
+                                        version_menu_open.set(next);
+                                    },
+                                    span { "{cur_ver_label}" }
+                                    svg {
+                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        polyline { points: "6 9 12 15 18 9" }
+                                    }
+                                }
+                                if is_ver_open {
+                                    div { class: "dx-version-menu", role: "menu", "aria-label": "Documentation versions",
+                                        for ver in versions.iter() {
+                                            {
+                                                let vid = ver.id;
+                                                let is_cur = vid == cur_ver_id;
+                                                rsx! {
+                                                    button {
+                                                        key: "{vid}",
+                                                        r#type: "button",
+                                                        role: "menuitem",
+                                                        class: if is_cur { "dx-version-option dx-version-option-active" } else { "dx-version-option" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_version_change {
+                                                                cb.call(vid);
+                                                            }
+                                                            version_menu_open.set(false);
+                                                        },
+                                                        span { "{ver.label}" }
+                                                        if let Some(tag) = ver.badge {
+                                                            span { class: "kit-menu-tag", "{tag}" }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            span { class: "dx-version-badge", "{version}" }
+                        }
 
                         nav { class: "dx-navbar-nav", "aria-label": "Primary navigation",
                             button {
                                 r#type: "button",
                                 class: if active_id == home_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
                                 onclick: move |_| on_select.call(home_id),
-                                "Showcase"
+                                "{l.nav_showcase}"
                             }
                             button {
                                 r#type: "button",
                                 class: if active_id != home_id && active_id != first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
                                 onclick: move |_| on_select.call(first_doc_id),
-                                "Docs"
+                                "{l.nav_docs}"
                             }
                             button {
                                 r#type: "button",
                                 class: if active_id == first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
                                 onclick: move |_| on_select.call(first_api_id),
-                                "API"
+                                "{l.nav_api}"
                             }
                         }
                     }
@@ -505,9 +743,61 @@ pub fn DocsShell(
                                     circle { cx: "11", cy: "11", r: "8" }
                                     line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
                                 }
-                                span { "Search docs..." }
+                                span { "{l.search_trigger}" }
                             }
                             kbd { class: "dx-kbd", "⌘K" }
+                        }
+
+                        if !locales.is_empty() {
+                            div { class: "dx-version-wrap kit-locale-wrap",
+                                button {
+                                    r#type: "button",
+                                    class: "kit-locale-trigger",
+                                    "aria-haspopup": "menu",
+                                    "aria-expanded": if is_loc_open { "true" } else { "false" },
+                                    title: "Switch language",
+                                    onclick: move |_| {
+                                        version_menu_open.set(false);
+                                        let next = !*locale_menu_open.read();
+                                        locale_menu_open.set(next);
+                                    },
+                                    svg {
+                                        width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        circle { cx: "12", cy: "12", r: "9" }
+                                        line { x1: "3", y1: "12", x2: "21", y2: "12" }
+                                        path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
+                                    }
+                                    span { "{cur_locale.map(|loc| loc.label).unwrap_or(\"EN\")}" }
+                                }
+                                if is_loc_open {
+                                    div { class: "dx-version-menu kit-locale-menu", role: "menu", "aria-label": "Language",
+                                        for loc in locales.iter() {
+                                            {
+                                                let code = loc.code;
+                                                let is_cur = cur_locale.is_some_and(|c| c.code == code);
+                                                rsx! {
+                                                    button {
+                                                        key: "{code}",
+                                                        r#type: "button",
+                                                        role: "menuitem",
+                                                        class: if is_cur { "dx-version-option dx-version-option-active" } else { "dx-version-option" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_locale_change {
+                                                                cb.call(code);
+                                                            }
+                                                            locale_menu_open.set(false);
+                                                        },
+                                                        span { "{loc.native_label}" }
+                                                        span { class: "kit-menu-tag", "{loc.label}" }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         div { class: "dx-accent-group", role: "group", "aria-label": "Accent color",
@@ -636,7 +926,7 @@ pub fn DocsShell(
                                 class: "kit-cmd-input",
                                 r#type: "search",
                                 autofocus: true,
-                                placeholder: "Jump to guide, component, or API...",
+                                placeholder: "{l.palette_placeholder}",
                                 value: "{cmd_query}",
                                 oninput: move |evt| cmd_query.set(evt.value()),
                                 onkeydown: move |evt| {
@@ -676,7 +966,7 @@ pub fn DocsShell(
                                 }
                             }
                             if cmd_matches.is_empty() {
-                                div { class: "kit-cmd-empty", "No matching documentation pages." }
+                                div { class: "kit-cmd-empty", "{l.palette_empty}" }
                             }
                         }
                         div { class: "kit-cmd-footer",
@@ -695,12 +985,12 @@ pub fn DocsShell(
                         class: "dx-bottom-sheet",
                         role: "dialog",
                         "aria-modal": "true",
-                        "aria-label": if cur_sheet == MobileSheet::Browse { "Browse documentation" } else { "Theme and accent settings" },
+                        "aria-label": if cur_sheet == MobileSheet::Browse { "Browse documentation" } else { "Theme and settings" },
                         onclick: move |evt| evt.stop_propagation(),
                         div { class: "dx-sheet-handle", "aria-hidden": "true" }
                         div { class: "dx-sheet-header",
                             span { class: "dx-sheet-title",
-                                if cur_sheet == MobileSheet::Browse { "Browse" } else { "Appearance" }
+                                if cur_sheet == MobileSheet::Browse { "{l.mobile_browse}" } else { "Appearance & Settings" }
                             }
                             button {
                                 r#type: "button",
@@ -752,6 +1042,54 @@ pub fn DocsShell(
                                         }
                                     }
                                 }
+                                if !versions.is_empty() {
+                                    div { class: "dx-sheet-section-label", "Version" }
+                                    div { class: "dx-sheet-option-grid",
+                                        for ver in versions.iter() {
+                                            {
+                                                let vid = ver.id;
+                                                let is_sel = vid == cur_ver_id;
+                                                rsx! {
+                                                    button {
+                                                        key: "sheet-ver-{vid}",
+                                                        r#type: "button",
+                                                        class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_version_change {
+                                                                cb.call(vid);
+                                                            }
+                                                        },
+                                                        "{ver.label}"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if !locales.is_empty() {
+                                    div { class: "dx-sheet-section-label", "Language" }
+                                    div { class: "dx-sheet-option-grid",
+                                        for loc in locales.iter() {
+                                            {
+                                                let code = loc.code;
+                                                let is_sel = cur_locale.is_some_and(|c| c.code == code);
+                                                rsx! {
+                                                    button {
+                                                        key: "sheet-loc-{code}",
+                                                        r#type: "button",
+                                                        class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_locale_change {
+                                                                cb.call(code);
+                                                            }
+                                                        },
+                                                        "{loc.native_label}"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -774,7 +1112,7 @@ pub fn DocsShell(
                                         r#type: "button",
                                         class: "dx-pager-card",
                                         onclick: move |_| on_select.call(prev.id),
-                                        span { class: "dx-pager-dir", "← Previous" }
+                                        span { class: "dx-pager-dir", "← {l.previous}" }
                                         span { class: "dx-pager-name", "{prev.label}" }
                                     }
                                 } else {
@@ -785,7 +1123,7 @@ pub fn DocsShell(
                                         r#type: "button",
                                         class: "dx-pager-card dx-pager-next",
                                         onclick: move |_| on_select.call(next.id),
-                                        span { class: "dx-pager-dir", "Next →" }
+                                        span { class: "dx-pager-dir", "{l.next} →" }
                                         span { class: "dx-pager-name", "{next.label}" }
                                     }
                                 }
@@ -795,7 +1133,7 @@ pub fn DocsShell(
                 }
                 aside { class: "dx-right-panel kit-rail", "aria-label": "On this page",
                     div { class: "kit-rail-section",
-                        div { class: "kit-rail-title", "ON THIS PAGE" }
+                        div { class: "kit-rail-title", "{l.on_this_page}" }
                         ul { class: "kit-toc-list",
                             for item in toc_items.iter() {
                                 li { key: "{item.id}",
@@ -805,21 +1143,75 @@ pub fn DocsShell(
                         }
                     }
                     div { class: "kit-rail-section",
-                        div { class: "kit-rail-title", "QUICK INSTALL" }
-                        code { class: "kit-rail-cmd",
+                        div { class: "kit-rail-title", "{l.quick_install}" }
+                        div { class: "kit-rail-cmd",
                             span { class: "kit-rail-cmd-prompt", "aria-hidden": "true", "$" }
-                            span { "{quick_install}" }
+                            code { class: "kit-rail-cmd-text", "{quick_install}" }
+                            button {
+                                r#type: "button",
+                                class: if install_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
+                                title: if install_copied { "Copied!" } else { "Copy install command" },
+                                "aria-label": "Copy install command",
+                                "data-copy-text": "{quick_install}",
+                                "onclick": COPY_JS,
+                                onclick: move |_| copied_install.set(true),
+                                if install_copied {
+                                    svg {
+                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        polyline { points: "20 6 9 17 4 12" }
+                                    }
+                                } else {
+                                    svg {
+                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        rect { x: "9", y: "9", width: "13", height: "13", rx: "2" }
+                                        path { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }
+                                    }
+                                }
+                            }
                         }
                     }
                     if !snapshot_stats.is_empty() {
                         div { class: "kit-rail-section",
-                            div { class: "kit-rail-title", "LIBRARY SNAPSHOT" }
+                            div { class: "kit-rail-title", "{l.library_snapshot}" }
                             div { class: "kit-snapshot-card",
                                 for stat in snapshot_stats.iter() {
                                     div { key: "{stat.label}", class: "kit-snapshot-row",
                                         span { "{stat.label}" }
                                         strong { "{stat.value}" }
                                     }
+                                }
+                            }
+                        }
+                    }
+                    if ai_skill_cmd.is_some() || llms_txt_url.is_some() {
+                        div { class: "kit-rail-section",
+                            div { class: "kit-rail-title", "{l.ai_resources}" }
+                            if let Some(cmd) = ai_skill_cmd {
+                                div { class: "kit-rail-ai-box",
+                                    span { class: "kit-rail-ai-label", "Add AI Skill" }
+                                    button {
+                                        r#type: "button",
+                                        class: if skill_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
+                                        title: "Copy one-click AI skill install command",
+                                        "data-copy-text": "{cmd}",
+                                        "onclick": COPY_JS,
+                                        onclick: move |_| copied_skill.set(true),
+                                        if skill_copied { "Copied" } else { "Copy" }
+                                    }
+                                }
+                            }
+                            if let Some(url) = llms_txt_url {
+                                a {
+                                    class: "kit-rail-ai-link",
+                                    href: "{url}",
+                                    target: "_blank",
+                                    rel: "noopener noreferrer",
+                                    span { "llms.txt" }
+                                    span { "aria-hidden": "true", "↗" }
                                 }
                             }
                         }
@@ -855,7 +1247,7 @@ pub fn DocsShell(
                         rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
                         rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
                     }
-                    span { "Overview" }
+                    span { "{l.mobile_overview}" }
                 }
                 button {
                     r#type: "button",
@@ -888,7 +1280,7 @@ pub fn DocsShell(
                         line { x1: "4", y1: "12", x2: "20", y2: "12" }
                         line { x1: "4", y1: "18", x2: "20", y2: "18" }
                     }
-                    span { "Browse" }
+                    span { "{l.mobile_browse}" }
                 }
                 button {
                     r#type: "button",
@@ -916,7 +1308,7 @@ pub fn DocsShell(
                         circle { cx: "11", cy: "11", r: "8" }
                         line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
                     }
-                    span { "Search" }
+                    span { "{l.mobile_search}" }
                 }
                 button {
                     r#type: "button",
@@ -955,7 +1347,7 @@ pub fn DocsShell(
                         line { x1: "8", y1: "10", x2: "8", y2: "14" }
                         line { x1: "16", y1: "18", x2: "16", y2: "22" }
                     }
-                    span { "Theme" }
+                    span { "{l.mobile_theme}" }
                 }
             }
         }

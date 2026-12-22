@@ -58,6 +58,9 @@ body {
   --kit-accent-text: #94a0ff;
   --kit-accent-soft: rgba(94, 106, 210, 0.16);
   --kit-accent-fg: #ffffff;
+  --kit-success: #34d399;
+  --kit-warning: #fbbf24;
+  --kit-danger: #fb7185;
   --focused-border-color: #5e6ad2;
 }
 
@@ -101,6 +104,9 @@ body {
   --kit-accent-text: #4338ca;
   --kit-accent-soft: rgba(79, 70, 229, 0.11);
   --kit-accent-fg: #ffffff;
+  --kit-success: #059669;
+  --kit-warning: #d97706;
+  --kit-danger: #e11d48;
   --focused-border-color: #4f46e5;
 }
 
@@ -196,7 +202,7 @@ body {
   text-decoration: none;
 }
 
-:where(.dx-app-shell) :where(ul) {
+:where(.dx-app-shell) :where(ul, ol) {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -288,11 +294,97 @@ body {
   white-space: nowrap;
 }
 
+/* Version & Locale Dropdowns */
+.dx-app-shell .dx-version-wrap {
+  position: relative;
+}
+
+.dx-app-shell .dx-version-trigger,
+.dx-app-shell .kit-locale-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg-4);
+  font-family: var(--kit-mono);
+  font-size: 0.73rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.dx-app-shell .kit-locale-trigger {
+  height: 32px;
+}
+
+.dx-app-shell .dx-version-trigger:hover,
+.dx-app-shell .kit-locale-trigger:hover {
+  border-color: var(--kit-border-strong);
+  background: var(--kit-surface-3);
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .dx-version-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 1200;
+  min-width: 175px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border-strong);
+  box-shadow: var(--kit-shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dx-app-shell .kit-locale-menu {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.dx-app-shell .dx-version-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: var(--kit-fg-4);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: start;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .dx-version-option:hover,
+.dx-app-shell .dx-version-option-active {
+  background: var(--kit-surface-4);
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-menu-tag {
+  font-family: var(--kit-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--kit-accent-soft);
+  color: var(--kit-accent-text);
+}
+
 .dx-app-shell .dx-navbar-nav {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 
 .dx-app-shell .dx-navbar-link {
@@ -327,7 +419,7 @@ body {
   justify-content: space-between;
   gap: 14px;
   height: 32px;
-  min-width: 215px;
+  min-width: 195px;
   padding: 0 8px 0 10px;
   border-radius: 8px;
   background: var(--kit-surface-1);
@@ -441,7 +533,7 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--kit-bg);
-  border-right: 1px solid var(--kit-border);
+  border-inline-end: 1px solid var(--kit-border);
   overflow: hidden;
 }
 
@@ -556,7 +648,7 @@ body {
   background: var(--kit-surface-1);
   border: 1px solid var(--kit-border);
   color: var(--kit-muted);
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
 }
 
@@ -583,7 +675,7 @@ body {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -610,7 +702,7 @@ body {
 .dx-app-shell .dx-docs-sidebar-link-active::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 2.5px;
@@ -635,7 +727,7 @@ body {
   color: var(--kit-accent-text);
 }
 
-/* Compact Icon-Rail Mode (keeps navigation usable as crisp icon strip) */
+/* Compact Icon-Rail Mode */
 .dx-app-shell .dx-docs-layout-compact .dx-sidebar-toolbar {
   justify-content: center;
   padding: 12px 6px 10px;
@@ -668,7 +760,7 @@ body {
   min-height: 34px;
 }
 
-/* Main Content Stage with balanced editorial measure */
+/* Main Content Stage */
 .dx-app-shell .kit-main,
 .dx-app-shell .dx-docs-content {
   min-width: 0;
@@ -701,7 +793,7 @@ body {
   background: var(--kit-surface-1);
   border: 1px solid var(--kit-border);
   box-shadow: var(--kit-specular);
-  text-align: left;
+  text-align: start;
   transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
@@ -713,7 +805,7 @@ body {
 
 .dx-app-shell .dx-pager-next {
   align-items: flex-end;
-  text-align: right;
+  text-align: end;
 }
 
 .dx-app-shell .dx-pager-dir {
@@ -739,7 +831,7 @@ body {
   overflow-y: auto;
   padding: 24px 16px 32px;
   background: var(--kit-bg);
-  border-left: 1px solid var(--kit-border);
+  border-inline-start: 1px solid var(--kit-border);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -763,15 +855,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-left: 1px solid var(--kit-border);
-  padding-left: 0;
+  border-inline-start: 1px solid var(--kit-border);
 }
 
 .dx-app-shell .kit-toc-link {
   display: block;
   padding: 4px 0 4px 12px;
-  margin-left: -1px;
-  border-left: 2px solid transparent;
+  margin-inline-start: -1px;
+  border-inline-start: 2px solid transparent;
   font-size: 0.79rem;
   color: var(--kit-muted);
   line-height: 1.38;
@@ -780,22 +871,28 @@ body {
 
 .dx-app-shell .kit-toc-link:hover {
   color: var(--kit-fg);
-  border-left-color: var(--kit-accent);
+  border-inline-start-color: var(--kit-accent);
 }
 
 .dx-app-shell .kit-rail-cmd {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   background: var(--kit-surface-1);
   border: 1px solid var(--kit-border);
   box-shadow: var(--kit-specular);
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 6px 8px;
   font-family: var(--kit-mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--kit-fg-2);
+}
+
+.dx-app-shell .kit-rail-cmd-text {
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
+  white-space: nowrap;
 }
 
 .dx-app-shell .kit-rail-cmd-prompt {
@@ -836,6 +933,45 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.dx-app-shell .kit-rail-ai-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  box-shadow: var(--kit-specular);
+}
+
+.dx-app-shell .kit-rail-ai-label {
+  font-family: var(--kit-mono);
+  font-size: 0.73rem;
+  font-weight: 500;
+  color: var(--kit-fg-2);
+}
+
+.dx-app-shell .kit-rail-ai-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg-4);
+  font-family: var(--kit-mono);
+  font-size: 0.74rem;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.dx-app-shell .kit-rail-ai-link:hover {
+  border-color: var(--kit-accent);
+  background: var(--kit-surface-3);
+  color: var(--kit-fg);
+}
+
 /* ── 5. Hero & Editorial Typography ─────────────────────────────────────── */
 
 .dx-app-shell .dx-hero-shell {
@@ -849,7 +985,7 @@ body {
     var(--kit-surface-1);
   box-shadow: var(--kit-specular), var(--kit-shadow-sm);
   overflow: hidden;
-  text-align: left;
+  text-align: start;
 }
 
 .dx-app-shell .dx-hero-shell::before {
@@ -931,13 +1067,14 @@ body {
 }
 
 .dx-app-shell .dx-hero-command,
-.dx-app-shell .dx-cli-pill {
+.dx-app-shell .dx-cli-pill,
+.dx-app-shell .kit-command-bar {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   height: auto;
-  padding: 8px 14px;
+  padding: 7px 10px 7px 13px;
   margin-bottom: 20px;
   border-radius: 9px;
   background: var(--kit-surface-2);
@@ -950,9 +1087,15 @@ body {
   overflow-x: auto;
 }
 
-.dx-app-shell .dx-hero-command code {
+.dx-app-shell .kit-command-bar {
+  margin-bottom: 14px;
+}
+
+.dx-app-shell .dx-hero-command code,
+.dx-app-shell .kit-command-code {
   padding-right: 0;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .dx-app-shell .dx-hero-prompt {
@@ -1029,9 +1172,59 @@ body {
   font-size: 0.84rem;
 }
 
+/* Copy Buttons */
+.dx-app-shell .kit-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--kit-surface-2);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg-4);
+  font-family: var(--kit-mono);
+  font-size: 0.71rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.dx-app-shell .kit-copy-btn:hover {
+  border-color: var(--kit-border-strong);
+  background: var(--kit-surface-4);
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-copy-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--kit-muted);
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .kit-copy-icon-btn:hover {
+  background: var(--kit-surface-4);
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-copy-btn--copied {
+  color: var(--kit-success) !important;
+  border-color: var(--kit-success) !important;
+}
+
 .dx-app-shell .dx-doc-section {
   margin-top: 36px;
   scroll-margin-top: 76px;
+}
+
+.dx-app-shell .dx-doc-section:first-child {
+  margin-top: 0;
 }
 
 .dx-app-shell .dx-doc-section > h2,
@@ -1053,7 +1246,415 @@ body {
   color: var(--kit-fg-4);
 }
 
-/* ── 6. GPUI PreviewWindow, CodeBlock & API Reference Tables ────────────── */
+/* ── 6. Documentation Primitives (DocHeader, Callout, Steps, CodeTabs, Cards) ── */
+
+.dx-app-shell .kit-doc-header {
+  padding-bottom: 22px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--kit-border);
+}
+
+.dx-app-shell .kit-doc-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dx-app-shell .kit-doc-header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dx-app-shell .kit-doc-badge {
+  font-family: var(--kit-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--kit-surface-2);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg-4);
+}
+
+.dx-app-shell .kit-callout {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--kit-border);
+  border-inline-start: 3px solid var(--kit-accent);
+  background: var(--kit-surface-1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dx-app-shell .kit-callout--tip {
+  border-inline-start-color: var(--kit-success);
+}
+
+.dx-app-shell .kit-callout--warning {
+  border-inline-start-color: var(--kit-warning);
+}
+
+.dx-app-shell .kit-callout--danger {
+  border-inline-start-color: var(--kit-danger);
+}
+
+.dx-app-shell .kit-callout-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 650;
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-callout--info .kit-callout-icon { color: var(--kit-accent-text); }
+.dx-app-shell .kit-callout--tip .kit-callout-icon { color: var(--kit-success); }
+.dx-app-shell .kit-callout--warning .kit-callout-icon { color: var(--kit-warning); }
+.dx-app-shell .kit-callout--danger .kit-callout-icon { color: var(--kit-danger); }
+
+.dx-app-shell .kit-callout-body {
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--kit-fg-4);
+}
+
+.dx-app-shell .kit-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+.dx-app-shell .kit-step {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.dx-app-shell .kit-step::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 13px;
+  top: 30px;
+  bottom: -18px;
+  width: 1px;
+  background: var(--kit-border);
+}
+
+.dx-app-shell .kit-step:last-child::before {
+  display: none;
+}
+
+.dx-app-shell .kit-step-num {
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: var(--kit-surface-2);
+  border: 1px solid var(--kit-border-strong);
+  color: var(--kit-fg);
+  font-family: var(--kit-mono);
+  font-size: 0.75rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dx-app-shell .kit-step-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.dx-app-shell .kit-step-title {
+  margin: 2px 0 8px;
+  font-size: 0.95rem;
+  font-weight: 620;
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-step-body {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--kit-fg-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dx-app-shell .kit-code-tabs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--kit-surface-1);
+  border-bottom: 1px solid var(--kit-border);
+}
+
+.dx-app-shell .kit-code-tab-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+}
+
+.dx-app-shell .kit-code-tab {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-family: var(--kit-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--kit-muted);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .kit-code-tab:hover {
+  color: var(--kit-fg-2);
+}
+
+.dx-app-shell .kit-code-tab--active {
+  background: var(--kit-accent-soft);
+  color: var(--kit-accent-text);
+  font-weight: 600;
+}
+
+.dx-app-shell .kit-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.dx-app-shell .kit-feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  box-shadow: var(--kit-specular);
+  text-align: start;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.dx-app-shell .kit-feature-card--interactive:hover {
+  border-color: var(--kit-accent);
+  background: var(--kit-surface-3);
+  transform: translateY(-1px);
+}
+
+.dx-app-shell .kit-feature-eyebrow {
+  font-family: var(--kit-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kit-accent-text);
+}
+
+.dx-app-shell .kit-feature-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 620;
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-feature-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--kit-muted);
+}
+
+/* ── 7. Showcase Catalog Grid ───────────────────────────────────────────── */
+
+.dx-app-shell .kit-showcase-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dx-app-shell .kit-showcase-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dx-app-shell .kit-showcase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dx-app-shell .kit-showcase-tab {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .kit-showcase-tab:hover {
+  border-color: var(--kit-border-strong);
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-showcase-tab--active {
+  border-color: var(--kit-accent);
+  background: var(--kit-accent-soft);
+  color: var(--kit-fg);
+  font-weight: 600;
+}
+
+.dx-app-shell .kit-showcase-search {
+  width: 210px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg);
+  font-size: 0.8rem;
+}
+
+.dx-app-shell .kit-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dx-app-shell .kit-showcase-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  box-shadow: var(--kit-specular);
+  text-align: start;
+  transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+
+.dx-app-shell .kit-showcase-card--interactive:hover {
+  border-color: var(--kit-accent);
+  background: var(--kit-surface-3);
+  transform: translateY(-2px);
+}
+
+.dx-app-shell .kit-showcase-stage {
+  height: 92px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--kit-border);
+  background-color: var(--kit-bg);
+  background-image: radial-gradient(var(--kit-grid-dot) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.dx-app-shell .kit-showcase-mini-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+  font-family: var(--kit-mono);
+  font-size: 0.74rem;
+  color: var(--kit-fg-2);
+}
+
+.dx-app-shell .kit-showcase-mini-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--kit-accent);
+}
+
+.dx-app-shell .kit-showcase-body {
+  padding: 13px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dx-app-shell .kit-showcase-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dx-app-shell .kit-showcase-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 620;
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-showcase-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dx-app-shell .kit-showcase-badge {
+  font-family: var(--kit-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--kit-accent-soft);
+  color: var(--kit-accent-text);
+}
+
+.dx-app-shell .kit-showcase-cat {
+  font-family: var(--kit-mono);
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--kit-surface-4);
+  color: var(--kit-muted);
+}
+
+.dx-app-shell .kit-showcase-desc {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--kit-muted);
+}
+
+.dx-app-shell .kit-showcase-empty {
+  padding: 32px 16px;
+  text-align: center;
+  border: 1px dashed var(--kit-border-strong);
+  border-radius: 12px;
+  color: var(--kit-muted);
+  font-size: 0.86rem;
+}
+
+/* ── 8. GPUI PreviewWindow, CodeBlock & API Reference Tables ────────────── */
 
 .dx-app-shell .kit-window-frame {
   border: 1px solid var(--kit-border);
@@ -1086,7 +1687,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-height: 48px;
   padding: 8px 14px;
   background: var(--kit-surface-2);
@@ -1166,6 +1767,36 @@ body {
   gap: 6px;
 }
 
+.dx-app-shell .kit-viewport-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--kit-surface-1);
+  border: 1px solid var(--kit-border);
+}
+
+.dx-app-shell .kit-viewport-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--kit-muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dx-app-shell .kit-viewport-btn:hover {
+  color: var(--kit-fg);
+}
+
+.dx-app-shell .kit-viewport-btn--active {
+  background: var(--kit-surface-4);
+  color: var(--kit-fg);
+}
+
 .dx-app-shell .kit-preview-body,
 .dx-app-shell .kit-window-stage {
   padding: 24px 20px;
@@ -1173,6 +1804,29 @@ body {
   background-image: radial-gradient(var(--kit-grid-dot) 1px, transparent 1px);
   background-size: 16px 16px;
   min-width: 0;
+}
+
+.dx-app-shell .kit-preview-stage {
+  width: 100%;
+  margin: 0 auto;
+  transition: max-width 200ms ease;
+}
+
+.dx-app-shell .kit-preview-stage--tablet {
+  max-width: 720px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--kit-border-strong);
+  background: var(--kit-surface-1);
+}
+
+.dx-app-shell .kit-preview-stage--mobile {
+  max-width: 390px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--kit-border-strong);
+  background: var(--kit-surface-1);
+  box-shadow: var(--kit-shadow-sm);
 }
 
 .dx-app-shell .kit-preview-body--code {
@@ -1193,7 +1847,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 7px 12px;
   font-family: var(--kit-mono);
   font-size: 0.74rem;
   font-weight: 500;
@@ -1226,13 +1880,13 @@ body {
 .dx-app-shell .kit-table {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
+  text-align: start;
   font-size: 0.84rem;
 }
 
 .dx-app-shell .kit-api-table thead th,
 .dx-app-shell .kit-table th {
-  text-align: left;
+  text-align: start;
   padding: 10px 14px;
   background: var(--kit-surface-2);
   border-bottom: 1px solid var(--kit-border);
@@ -1282,7 +1936,7 @@ body {
   border-color: transparent;
 }
 
-/* ── 7. Command Palette (⌘K) Modal ──────────────────────────────────────── */
+/* ── 9. Command Palette (⌘K) Modal ──────────────────────────────────────── */
 
 .dx-app-shell .kit-cmd-backdrop {
   position: fixed;
@@ -1342,7 +1996,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  text-align: left;
+  text-align: start;
   transition: background-color 110ms ease, color 110ms ease;
 }
 
@@ -1377,7 +2031,7 @@ body {
   color: var(--kit-muted);
 }
 
-/* ── 8. Mobile Bottom Nav Bar & Bottom Sheets (<= 820px) ────────────────── */
+/* ── 10. Mobile Bottom Nav Bar & Bottom Sheets (<= 820px) ───────────────── */
 
 .dx-app-shell .dx-mobile-bottom-nav {
   display: none;
@@ -1487,7 +2141,7 @@ body {
   font-weight: 600;
 }
 
-/* ── 9. Responsive Breakpoints ──────────────────────────────────────────── */
+/* ── 11. Responsive Breakpoints ─────────────────────────────────────────── */
 
 @media (max-width: 1180px) {
   .dx-app-shell .dx-docs-layout,
@@ -1499,6 +2153,9 @@ body {
   }
   .dx-app-shell .dx-right-panel {
     display: none;
+  }
+  .dx-app-shell .kit-showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1516,6 +2173,8 @@ body {
   .dx-app-shell .dx-navbar-nav,
   .dx-app-shell .dx-search-trigger,
   .dx-app-shell .dx-accent-group,
+  .dx-app-shell .kit-locale-wrap,
+  .dx-app-shell .kit-viewport-group,
   .dx-app-shell .kit-window-title {
     display: none;
   }
@@ -1534,7 +2193,9 @@ body {
   .dx-app-shell .dx-h1 {
     font-size: 1.65rem;
   }
-  .dx-app-shell .dx-component-pager {
+  .dx-app-shell .dx-component-pager,
+  .dx-app-shell .kit-card-grid,
+  .dx-app-shell .kit-showcase-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .dx-app-shell .dx-mobile-bottom-nav {
@@ -1574,7 +2235,8 @@ body {
 }
 
 @media (max-width: 480px) {
-  .dx-app-shell .dx-version-badge {
+  .dx-app-shell .dx-version-badge,
+  .dx-app-shell .dx-version-wrap {
     display: none;
   }
 }
