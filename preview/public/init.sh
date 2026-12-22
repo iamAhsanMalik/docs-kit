@@ -23,6 +23,13 @@ publish = false
 dioxus = { version = "=0.8.0-alpha.4", git = "https://github.com/DioxusLabs/dioxus", rev = "d2a18ae3dc7a4cf51ed684e074e38590a46334ee", default-features = true, features = ["web"] }
 dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
 
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
 [workspace]
 EOF
 
@@ -42,6 +49,12 @@ cat > "${DOCS_DIR}/index.html" <<'EOF'
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta charset="UTF-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+    />
     <style>
       @layer dx-kit.reset {
         html, body { margin: 0; padding: 0; background: #09090b; color: #fafafa; overscroll-behavior: none; }

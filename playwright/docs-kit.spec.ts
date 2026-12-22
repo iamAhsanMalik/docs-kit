@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -53,9 +55,10 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(page.locator(".kit-built-card")).toHaveCount(4);
     await expect(page.locator(".kit-footer")).toBeVisible();
 
-    // Enter 3-column Docs mode and verify dynamic page title + right-rail promo card
+    // Enter 3-column Docs mode and verify dynamic page title, topic jump bar, and right-rail promo card
     await enterDocsMode(page);
     await expect(page).toHaveTitle("Overview — dx-docs-kit");
+    await expect(page.locator(".kit-topic-bar")).toBeVisible();
     await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
 
     // Open full API Reference page from top nav
@@ -297,5 +300,35 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(docsLight.violations).toEqual([]);
+  });
+
+  test("capture fresh README screenshots into dist-pages/screenshots when enabled", async ({
+    page,
+  }) => {
+    test.skip(!process.env.CAPTURE_SCREENSHOTS, "Only runs when CAPTURE_SCREENSHOTS=1");
+
+    const outDir = path.resolve(process.cwd(), "../dist-pages/screenshots");
+    fs.mkdirSync(outDir, { recursive: true });
+
+    // 1. Landing Page (Dark)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+    await page.screenshot({ path: path.join(outDir, "landing-dark.png") });
+
+    // 2. 3-Column Docs (Dark)
+    await enterDocsMode(page);
+    await page.screenshot({ path: path.join(outDir, "docs-dark.png") });
+
+    // 3. 3-Column Docs (Light)
+    await page.getByTestId("toggle-theme").click();
+    await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+    await page.screenshot({ path: path.join(outDir, "docs-light.png") });
+
+    // 4. Mobile Bottom Sheet (Dark)
+    await page.getByTestId("toggle-theme").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".dx-mobile-bottom-nav button", { hasText: "Theme" }).click();
+    await expect(page.locator(".dx-bottom-sheet")).toBeVisible();
+    await page.screenshot({ path: path.join(outDir, "mobile-sheet.png") });
   });
 });

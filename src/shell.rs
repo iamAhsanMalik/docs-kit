@@ -3,7 +3,8 @@
 //! - Optional `ShellMode::Landing` full-width marketing layout sharing the exact navbar
 //! - Custom branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`)
 //! - Custom top-bar navigation (`TopNavItem`), dismissible top `Announcement` bar,
-//!   right-rail `RailPromo` sponsor/marketing card, `rail_extra`, and `footer` slots
+//!   compact per-page topic jump bar, right-rail `RailPromo` sponsor/marketing card,
+//!   `rail_extra`, and `footer` slots
 //! - Searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop & mobile
 //! - `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
 //!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
@@ -553,6 +554,7 @@ pub fn DocsShell(
     let mut announcement_dismissed = use_signal(|| false);
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
+    let mut active_toc_id = use_signal(|| toc_items.first().map(|t| t.id));
     let mut last_active_id = use_signal(|| active_id);
 
     // Register global window listener for Cmd+K / Ctrl+K and Escape.
@@ -613,9 +615,10 @@ pub fn DocsShell(
         browser::save_accent(*accent.read());
     });
 
-    // Scroll back to top on page change.
+    // Scroll back to top and reset active topic on page change.
     if *last_active_id.peek() != active_id {
         last_active_id.set(active_id);
+        active_toc_id.set(toc_items.first().map(|t| t.id));
         browser::scroll_to_top();
     }
 
@@ -632,6 +635,7 @@ pub fn DocsShell(
     let show_announcement = announcement.is_some() && !*announcement_dismissed.read();
     let install_copied = *copied_install.read();
     let skill_copied = *copied_skill.read();
+    let cur_toc_id = *active_toc_id.read();
     let q = filter_query.read().trim().to_lowercase();
     let cq = cmd_query.read().trim().to_lowercase();
     let vq = version_query.read().trim().to_lowercase();
@@ -2066,6 +2070,29 @@ pub fn DocsShell(
                     }
                     main { id: "dx-main-content", class: "kit-main dx-docs-content",
                         div { class: "kit-main-inner",
+                            if toc_items.len() > 1 {
+                                nav { class: "kit-topic-bar", "aria-label": "Page topics",
+                                    span { class: "kit-topic-bar-label", "{l.on_this_page}" }
+                                    div { class: "kit-topic-pills",
+                                        for item in toc_items.iter() {
+                                            {
+                                                let tid = item.id;
+                                                let is_active = cur_toc_id == Some(tid);
+                                                rsx! {
+                                                    a {
+                                                        key: "topic-{tid}",
+                                                        class: if is_active { "kit-topic-pill kit-topic-pill--active" } else { "kit-topic-pill" },
+                                                        href: "#{tid}",
+                                                        onclick: move |_| active_toc_id.set(Some(tid)),
+                                                        "{item.label}"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             if !toc_items.is_empty() {
                                 details { class: "kit-mobile-toc",
                                     summary { class: "kit-mobile-toc-summary",
@@ -2124,9 +2151,28 @@ pub fn DocsShell(
                             div { class: "kit-rail-title", "{l.on_this_page}" }
                             ul { class: "kit-toc-list",
                                 for item in toc_items.iter() {
-                                    li { key: "{item.id}",
-                                        a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
+                                    {
+                                        let tid = item.id;
+                                        let is_active = cur_toc_id == Some(tid);
+                                        rsx! {
+                                            li { key: "{tid}",
+                                                a {
+                                                    class: if is_active { "kit-toc-link kit-toc-link--active" } else { "kit-toc-link" },
+                                                    href: "#{tid}",
+                                                    onclick: move |_| active_toc_id.set(Some(tid)),
+                                                    "{item.label}"
+                                                }
+                                            }
+                                        }
                                     }
+                                }
+                            }
+                            if !toc_items.is_empty() {
+                                button {
+                                    r#type: "button",
+                                    class: "kit-rail-top-btn",
+                                    onclick: move |_| browser::scroll_to_top(),
+                                    "↑ Back to top"
                                 }
                             }
                         }

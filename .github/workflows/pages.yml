@@ -83,10 +83,11 @@ jobs:
         if: steps.cache-pw-browser.outputs.cache-hit != 'true'
         working-directory: playwright
         run: npx playwright install chromium --with-deps
-      - name: Run fast Playwright E2E, Landing, Mobile, Isolation & WCAG 2.1 AA suite
+      - name: Run fast Playwright E2E, Landing, Mobile, Isolation, WCAG 2.1 AA & Screenshots
         working-directory: playwright
         env:
           BASE_PATH: ${{ github.event.repository.name }}
+          CAPTURE_SCREENSHOTS: "1"
         run: npm test
 
       - name: Publish to gh-pages branch
