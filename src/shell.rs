@@ -1,15 +1,13 @@
 //! 3-column `dioxus-ui` documentation shell powered by conflict-free layered
 //! `kit-bridge.css` (`@layer dx-kit.*` + `@scope` demo isolation) with:
-//! - Desktop sticky navbar, searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`),
-//!   `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
+//! - Optional `ShellMode::Landing` full-width marketing layout sharing the exact navbar
+//! - Custom branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`)
+//! - Custom top-bar navigation (`TopNavItem`), dismissible top `Announcement` bar,
+//!   right-rail `RailPromo` sponsor/marketing card, `rail_extra`, and `footer` slots
+//! - Searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop & mobile
+//! - `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
 //!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
 //!   58px collapsible icon-rail sidebar
-//! - Persistent theme/accent (`localStorage`) and scroll-to-top navigation
-//! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
-//!   and optional `AI / LLM` skill & `llms.txt` box (plus collapsible mobile TOC)
-//! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
-//!   with searchable drill-down Version & Language sub-sheets
-//! - Automatic Previous / Next footer pager (`.dx-component-pager`)
 //! - Strictly zero `document::eval`.
 
 use std::collections::HashSet;
@@ -72,6 +70,60 @@ enum SettingsView {
     Main,
     Versions,
     Locales,
+}
+
+/// Layout mode for [`DocsShell`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ShellMode {
+    /// Standard 3-column documentation layout (sidebar + content + right rail).
+    #[default]
+    Docs,
+    /// Full-width centered landing/marketing canvas without sidebar or right rail.
+    Landing,
+}
+
+/// Custom top-bar navigation entry for [`DocsShell`].
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct TopNavItem {
+    /// Target page ID passed to `on_select` when `href` is `None`.
+    pub id: &'static str,
+    /// Visible link label in the top navigation bar.
+    pub label: &'static str,
+    /// Optional external URL (renders an `<a>` instead of a `<button>`).
+    pub href: Option<&'static str>,
+    /// Optional list of page IDs that mark this top-bar tab as active.
+    /// When empty, active state matches `active_id == id`.
+    pub active_ids: &'static [&'static str],
+}
+
+/// Tasteful sponsor, newsletter, or marketing promo card rendered in the right sidebar.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct RailPromo {
+    /// Small uppercase category label (e.g. `"SPONSOR"` or `"ECOSYSTEM"`).
+    pub eyebrow: &'static str,
+    /// Card headline.
+    pub title: &'static str,
+    /// Concise 1–2 line description.
+    pub description: &'static str,
+    /// CTA label (e.g. `"Explore →"`).
+    pub cta_label: &'static str,
+    /// Destination URL (opens in a new tab).
+    pub href: &'static str,
+}
+
+/// Slim dismissible announcement bar rendered above the sticky top navbar.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Announcement {
+    /// Optional short pill badge (e.g. `"v0.2"` or `"New"`).
+    pub badge: Option<&'static str>,
+    /// Main announcement text.
+    pub text: &'static str,
+    /// Optional link label (e.g. `"See what's new →"`).
+    pub link_label: Option<&'static str>,
+    /// Optional external URL; if `None`, clicking invokes `on_select` with `page_id`.
+    pub href: Option<&'static str>,
+    /// Optional internal page ID navigated to when clicked.
+    pub page_id: Option<&'static str>,
 }
 
 /// Sidebar navigation entry.
@@ -212,6 +264,23 @@ fn sidebar_item_icon(id: &str) -> Element {
                 circle { cx: "8.5", cy: "7.5", r: "0.5", fill: "currentColor" }
                 circle { cx: "6.5", cy: "12.5", r: "0.5", fill: "currentColor" }
                 path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
+            }
+        },
+        s if s.contains("built") || s.contains("portfolio") || s.contains("eco") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M12 2L2 7l10 5 10-5-10-5z" }
+                path { d: "M2 17l10 5 10-5" }
+                path { d: "M2 12l10 5 10-5" }
+            }
+        },
+        s if s.contains("brand") || s.contains("home") || s.contains("landing") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }
+                polyline { points: "9 22 9 12 15 12 15 22" }
             }
         },
         s if s.contains("isolat") || s.contains("css") || s.contains("layer") => rsx! {
@@ -378,7 +447,7 @@ fn sidebar_item_icon(id: &str) -> Element {
     }
 }
 
-/// Reusable 3-column documentation shell matching `iamahsanmalik.github.io/dioxus-ui/`.
+/// Reusable 3-column documentation & landing shell matching `iamahsanmalik.github.io/dioxus-ui/`.
 #[component]
 pub fn DocsShell(
     /// Brand title shown in the top-left navbar.
@@ -401,7 +470,28 @@ pub fn DocsShell(
     toc_items: &'static [TocEntry],
     /// Key/value rows shown in the right-rail `LIBRARY SNAPSHOT` card.
     snapshot_stats: &'static [SnapshotStat],
-    /// Optional extra controls rendered in the top-right navbar before the accent picker.
+    /// Layout mode: standard 3-column `Docs` (default) or full-width `Landing` canvas.
+    #[props(default)]
+    layout_mode: ShellMode,
+    /// Dynamic browser `<title>` synced on every page switch.
+    #[props(default)]
+    page_title: Option<&'static str>,
+    /// Optional `<meta name="description">` tag for SEO.
+    #[props(default)]
+    meta_description: Option<&'static str>,
+    /// Optional favicon URL (e.g. `"/favicon.svg"` or `asset!("/assets/favicon.svg")`).
+    #[props(default)]
+    favicon_href: Option<&'static str>,
+    /// Optional custom brand logo element (inline SVG or `<img>`); falls back to default mark.
+    #[props(default)]
+    logo: Option<Element>,
+    /// Optional custom top-bar navigation tabs; when empty, defaults to Showcase / Docs / API.
+    #[props(default)]
+    top_nav: &'static [TopNavItem],
+    /// Optional dismissible announcement banner rendered above the navbar.
+    #[props(default)]
+    announcement: Option<Announcement>,
+    /// Optional extra controls rendered in the top-right navbar before the search trigger.
     #[props(default)]
     header_extra: Option<Element>,
     /// Optional list of selectable versions; turns the version chip into a searchable combobox.
@@ -431,7 +521,16 @@ pub fn DocsShell(
     /// Optional `llms.txt` URL rendered in the right rail alongside the AI Skill box.
     #[props(default)]
     llms_txt_url: Option<&'static str>,
-    /// Main documentation page content.
+    /// Optional right-rail sponsor / promo / marketing card.
+    #[props(default)]
+    rail_promo: Option<RailPromo>,
+    /// Optional custom widget slot rendered at the bottom of the right rail.
+    #[props(default)]
+    rail_extra: Option<Element>,
+    /// Optional footer element rendered below the main content in both Landing and Docs modes.
+    #[props(default)]
+    footer: Option<Element>,
+    /// Main documentation or landing page content.
     children: Element,
 ) -> Element {
     let mut theme = use_signal(browser::load_theme);
@@ -451,11 +550,12 @@ pub fn DocsShell(
     let mut locale_menu_open = use_signal(|| false);
     let mut locale_query = use_signal(String::new);
     let mut locale_selected_idx = use_signal(|| 0_usize);
+    let mut announcement_dismissed = use_signal(|| false);
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
     let mut last_active_id = use_signal(|| active_id);
 
-    // Register global window listener for Cmd+K / Ctrl+K and Escape (works even when body has focus).
+    // Register global window listener for Cmd+K / Ctrl+K and Escape.
     let _global_keys = use_hook(move || {
         browser::register_global_shortcuts(move |action| match action {
             browser::GlobalShortcut::TogglePalette => {
@@ -488,7 +588,7 @@ pub fn DocsShell(
         })
     });
 
-    // Focus the active search input whenever the palette or a desktop combobox opens.
+    // Focus search inputs when palette or desktop comboboxes open.
     use_effect(move || {
         if *cmd_open.read() {
             browser::focus_selector(".kit-cmd-input");
@@ -505,7 +605,7 @@ pub fn DocsShell(
         }
     });
 
-    // Persist theme & accent and sync root `<html data-theme>` for overscroll parity.
+    // Persist theme & accent and sync root `<html data-theme>`.
     use_effect(move || {
         browser::save_theme(*theme.read());
     });
@@ -513,7 +613,7 @@ pub fn DocsShell(
         browser::save_accent(*accent.read());
     });
 
-    // Automatically scroll to the top when navigating to a different page.
+    // Scroll back to top on page change.
     if *last_active_id.peek() != active_id {
         last_active_id.set(active_id);
         browser::scroll_to_top();
@@ -529,6 +629,7 @@ pub fn DocsShell(
     let is_cmd = *cmd_open.read();
     let is_ver_open = *version_menu_open.read();
     let is_loc_open = *locale_menu_open.read();
+    let show_announcement = announcement.is_some() && !*announcement_dismissed.read();
     let install_copied = *copied_install.read();
     let skill_copied = *copied_skill.read();
     let q = filter_query.read().trim().to_lowercase();
@@ -611,7 +712,11 @@ pub fn DocsShell(
         .collect();
     let first_mobile_loc_code = filtered_locales.first().map(|loc| loc.code);
 
-    let home_id = nav_items.first().map(|n| n.id).unwrap_or("overview");
+    let home_id = top_nav
+        .first()
+        .map(|t| t.id)
+        .or_else(|| nav_items.first().map(|n| n.id))
+        .unwrap_or("overview");
     let first_api_id = nav_items
         .iter()
         .find(|n| n.group.to_lowercase().contains("api") || n.id.to_lowercase().contains("api"))
@@ -864,6 +969,15 @@ pub fn DocsShell(
     };
 
     rsx! {
+        if let Some(title) = page_title {
+            document::Title { "{title}" }
+        }
+        if let Some(desc) = meta_description {
+            document::Meta { name: "description", content: "{desc}" }
+        }
+        if let Some(fav) = favicon_href {
+            document::Link { rel: "icon", href: "{fav}" }
+        }
         {optional_theme_stylesheet()}
         {optional_tailwind_stylesheet()}
         {optional_legacy_stylesheets()}
@@ -873,6 +987,7 @@ pub fn DocsShell(
             class: if is_light { "dx-app-shell light" } else { "dx-app-shell dark" },
             "data-theme": cur_theme.as_str(),
             "data-accent": cur_accent.as_str(),
+            "data-layout": if layout_mode == ShellMode::Landing { "landing" } else { "docs" },
             dir: if is_rtl { "rtl" } else { "ltr" },
             lang: "{html_lang}",
 
@@ -889,6 +1004,51 @@ pub fn DocsShell(
                 }
             }
 
+            if show_announcement {
+                if let Some(ann) = announcement {
+                    div { class: "kit-announcement", role: "region", "aria-label": "Announcement",
+                        div { class: "kit-announcement-inner",
+                            if let Some(b) = ann.badge {
+                                span { class: "kit-menu-tag", "{b}" }
+                            }
+                            span { class: "kit-announcement-text", "{ann.text}" }
+                            if let Some(link_lbl) = ann.link_label {
+                                if let Some(url) = ann.href {
+                                    a {
+                                        class: "kit-announcement-link",
+                                        href: "{url}",
+                                        target: "_blank",
+                                        rel: "noopener noreferrer",
+                                        "{link_lbl}"
+                                    }
+                                } else if let Some(pid) = ann.page_id {
+                                    button {
+                                        r#type: "button",
+                                        class: "kit-announcement-link",
+                                        onclick: move |_| on_select.call(pid),
+                                        "{link_lbl}"
+                                    }
+                                }
+                            }
+                        }
+                        button {
+                            r#type: "button",
+                            class: "kit-announcement-close",
+                            title: "Dismiss announcement",
+                            "aria-label": "Dismiss announcement",
+                            onclick: move |_| announcement_dismissed.set(true),
+                            svg {
+                                width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                line { x1: "18", y1: "6", x2: "6", y2: "18" }
+                                line { x1: "6", y1: "6", x2: "18", y2: "18" }
+                            }
+                        }
+                    }
+                }
+            }
+
             header { class: "dx-preview-navbar",
                 div { class: "dx-navbar-inner",
                     div { class: "dx-navbar-primary",
@@ -899,16 +1059,20 @@ pub fn DocsShell(
                                 on_select.call(home_id);
                                 mobile_sheet.set(MobileSheet::None);
                             },
-                            svg {
-                                width: "20",
-                                height: "20",
-                                view_box: "0 0 32 32",
-                                fill: "none",
-                                "aria-hidden": "true",
-                                rect { width: "32", height: "32", rx: "8", fill: "currentColor", fill_opacity: "0.10" }
-                                rect { x: "6", y: "17", width: "5", height: "9", rx: "1.5", fill: "#5e6ad2" }
-                                rect { x: "13.5", y: "11", width: "5", height: "15", rx: "1.5", fill: "#38bdf8" }
-                                rect { x: "21", y: "6", width: "5", height: "20", rx: "1.5", fill: "#10b981" }
+                            if let Some(custom_logo) = logo {
+                                span { class: "dx-navbar-logo-slot", {custom_logo} }
+                            } else {
+                                svg {
+                                    width: "20",
+                                    height: "20",
+                                    view_box: "0 0 32 32",
+                                    fill: "none",
+                                    "aria-hidden": "true",
+                                    rect { width: "32", height: "32", rx: "8", fill: "currentColor", fill_opacity: "0.10" }
+                                    rect { x: "6", y: "17", width: "5", height: "9", rx: "1.5", fill: "#5e6ad2" }
+                                    rect { x: "13.5", y: "11", width: "5", height: "15", rx: "1.5", fill: "#38bdf8" }
+                                    rect { x: "21", y: "6", width: "5", height: "20", rx: "1.5", fill: "#10b981" }
+                                }
                             }
                             span { "{brand_name}" }
                         }
@@ -1056,23 +1220,57 @@ pub fn DocsShell(
                         }
 
                         nav { class: "dx-navbar-nav", "aria-label": "Primary navigation",
-                            button {
-                                r#type: "button",
-                                class: if active_id == home_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
-                                onclick: move |_| on_select.call(home_id),
-                                "{l.nav_showcase}"
-                            }
-                            button {
-                                r#type: "button",
-                                class: if active_id != home_id && active_id != first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
-                                onclick: move |_| on_select.call(first_doc_id),
-                                "{l.nav_docs}"
-                            }
-                            button {
-                                r#type: "button",
-                                class: if active_id == first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
-                                onclick: move |_| on_select.call(first_api_id),
-                                "{l.nav_api}"
+                            if !top_nav.is_empty() {
+                                for item in top_nav.iter() {
+                                    {
+                                        let id = item.id;
+                                        let is_active = if item.active_ids.is_empty() {
+                                            active_id == id
+                                        } else {
+                                            item.active_ids.contains(&active_id)
+                                        };
+                                        rsx! {
+                                            if let Some(url) = item.href {
+                                                a {
+                                                    key: "top-{id}",
+                                                    class: "dx-navbar-link",
+                                                    href: "{url}",
+                                                    target: "_blank",
+                                                    rel: "noopener noreferrer",
+                                                    "{item.label}"
+                                                }
+                                            } else {
+                                                button {
+                                                    key: "top-{id}",
+                                                    r#type: "button",
+                                                    class: if is_active { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
+                                                    "aria-current": if is_active { "page" } else { "false" },
+                                                    onclick: move |_| on_select.call(id),
+                                                    "{item.label}"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                button {
+                                    r#type: "button",
+                                    class: if active_id == home_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
+                                    onclick: move |_| on_select.call(home_id),
+                                    "{l.nav_showcase}"
+                                }
+                                button {
+                                    r#type: "button",
+                                    class: if active_id != home_id && active_id != first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
+                                    onclick: move |_| on_select.call(first_doc_id),
+                                    "{l.nav_docs}"
+                                }
+                                button {
+                                    r#type: "button",
+                                    class: if active_id == first_api_id { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
+                                    onclick: move |_| on_select.call(first_api_id),
+                                    "{l.nav_api}"
+                                }
                             }
                         }
                     }
@@ -1833,163 +2031,207 @@ pub fn DocsShell(
                                         }
                                     }
                                 }
+                                if let Some(promo) = rail_promo {
+                                    div { class: "dx-sheet-section-label", "{promo.eyebrow}" }
+                                    a {
+                                        class: "kit-rail-promo",
+                                        href: "{promo.href}",
+                                        target: "_blank",
+                                        rel: "noopener noreferrer",
+                                        span { class: "kit-rail-promo-title", "{promo.title}" }
+                                        span { class: "kit-rail-promo-desc", "{promo.description}" }
+                                        span { class: "kit-rail-promo-cta", "{promo.cta_label}" }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
 
-            div {
-                class: if is_compact { "dx-docs-layout dx-docs-layout-compact" } else { "dx-docs-layout" },
-                aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
-                    {render_sidebar_nav(false)}
+            if layout_mode == ShellMode::Landing {
+                main { id: "dx-main-content", class: "kit-landing-main",
+                    div { class: "kit-landing-inner",
+                        {children}
+                    }
+                    if let Some(f) = footer {
+                        {f}
+                    }
                 }
-                main { id: "dx-main-content", class: "kit-main dx-docs-content",
-                    div { class: "kit-main-inner",
-                        if !toc_items.is_empty() {
-                            details { class: "kit-mobile-toc",
-                                summary { class: "kit-mobile-toc-summary",
-                                    span { "{l.on_this_page}" }
-                                    svg {
-                                        width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
-                                        "aria-hidden": "true",
-                                        polyline { points: "6 9 12 15 18 9" }
+            } else {
+                div {
+                    class: if is_compact { "dx-docs-layout dx-docs-layout-compact" } else { "dx-docs-layout" },
+                    aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
+                        {render_sidebar_nav(false)}
+                    }
+                    main { id: "dx-main-content", class: "kit-main dx-docs-content",
+                        div { class: "kit-main-inner",
+                            if !toc_items.is_empty() {
+                                details { class: "kit-mobile-toc",
+                                    summary { class: "kit-mobile-toc-summary",
+                                        span { "{l.on_this_page}" }
+                                        svg {
+                                            width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            polyline { points: "6 9 12 15 18 9" }
+                                        }
+                                    }
+                                    ul { class: "kit-mobile-toc-list",
+                                        for item in toc_items.iter() {
+                                            li { key: "mtoc-{item.id}",
+                                                a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
+                                            }
+                                        }
                                     }
                                 }
-                                ul { class: "kit-mobile-toc-list",
-                                    for item in toc_items.iter() {
-                                        li { key: "mtoc-{item.id}",
-                                            a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
+                            }
+
+                            {children}
+
+                            if prev_entry.is_some() || next_entry.is_some() {
+                                nav { class: "dx-component-pager", "aria-label": "Page navigation",
+                                    if let Some(prev) = prev_entry {
+                                        button {
+                                            r#type: "button",
+                                            class: "dx-pager-card",
+                                            onclick: move |_| on_select.call(prev.id),
+                                            span { class: "dx-pager-dir", "← {l.previous}" }
+                                            span { class: "dx-pager-name", "{prev.label}" }
+                                        }
+                                    } else {
+                                        div {}
+                                    }
+                                    if let Some(next) = next_entry {
+                                        button {
+                                            r#type: "button",
+                                            class: "dx-pager-card dx-pager-next",
+                                            onclick: move |_| on_select.call(next.id),
+                                            span { class: "dx-pager-dir", "{l.next} →" }
+                                            span { class: "dx-pager-name", "{next.label}" }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if let Some(f) = footer {
+                                {f}
+                            }
+                        }
+                    }
+                    aside { class: "dx-right-panel kit-rail", "aria-label": "On this page",
+                        div { class: "kit-rail-section",
+                            div { class: "kit-rail-title", "{l.on_this_page}" }
+                            ul { class: "kit-toc-list",
+                                for item in toc_items.iter() {
+                                    li { key: "{item.id}",
+                                        a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
+                                    }
+                                }
+                            }
+                        }
+                        div { class: "kit-rail-section",
+                            div { class: "kit-rail-title", "{l.quick_install}" }
+                            div { class: "kit-rail-cmd",
+                                span { class: "kit-rail-cmd-prompt", "aria-hidden": "true", "$" }
+                                code { class: "kit-rail-cmd-text", "{quick_install}" }
+                                button {
+                                    r#type: "button",
+                                    class: if install_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
+                                    title: if install_copied { "Copied!" } else { "Copy install command" },
+                                    "aria-label": "Copy install command",
+                                    "data-copied": if install_copied { "true" } else { "false" },
+                                    onclick: move |_| {
+                                        browser::copy_text(quick_install);
+                                        copied_install.set(true);
+                                        spawn(async move {
+                                            browser::sleep_ms(1800).await;
+                                            copied_install.set(false);
+                                        });
+                                    },
+                                    if install_copied {
+                                        svg {
+                                            width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            polyline { points: "20 6 9 17 4 12" }
+                                        }
+                                    } else {
+                                        svg {
+                                            width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            rect { x: "9", y: "9", width: "13", height: "13", rx: "2" }
+                                            path { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }
                                         }
                                     }
                                 }
                             }
                         }
-
-                        {children}
-
-                        if prev_entry.is_some() || next_entry.is_some() {
-                            nav { class: "dx-component-pager", "aria-label": "Page navigation",
-                                if let Some(prev) = prev_entry {
-                                    button {
-                                        r#type: "button",
-                                        class: "dx-pager-card",
-                                        onclick: move |_| on_select.call(prev.id),
-                                        span { class: "dx-pager-dir", "← {l.previous}" }
-                                        span { class: "dx-pager-name", "{prev.label}" }
-                                    }
-                                } else {
-                                    div {}
-                                }
-                                if let Some(next) = next_entry {
-                                    button {
-                                        r#type: "button",
-                                        class: "dx-pager-card dx-pager-next",
-                                        onclick: move |_| on_select.call(next.id),
-                                        span { class: "dx-pager-dir", "{l.next} →" }
-                                        span { class: "dx-pager-name", "{next.label}" }
+                        if !snapshot_stats.is_empty() {
+                            div { class: "kit-rail-section",
+                                div { class: "kit-rail-title", "{l.library_snapshot}" }
+                                div { class: "kit-snapshot-card",
+                                    for stat in snapshot_stats.iter() {
+                                        div { key: "{stat.label}", class: "kit-snapshot-row",
+                                            span { "{stat.label}" }
+                                            strong { "{stat.value}" }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }
-                aside { class: "dx-right-panel kit-rail", "aria-label": "On this page",
-                    div { class: "kit-rail-section",
-                        div { class: "kit-rail-title", "{l.on_this_page}" }
-                        ul { class: "kit-toc-list",
-                            for item in toc_items.iter() {
-                                li { key: "{item.id}",
-                                    a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
-                                }
-                            }
-                        }
-                    }
-                    div { class: "kit-rail-section",
-                        div { class: "kit-rail-title", "{l.quick_install}" }
-                        div { class: "kit-rail-cmd",
-                            span { class: "kit-rail-cmd-prompt", "aria-hidden": "true", "$" }
-                            code { class: "kit-rail-cmd-text", "{quick_install}" }
-                            button {
-                                r#type: "button",
-                                class: if install_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
-                                title: if install_copied { "Copied!" } else { "Copy install command" },
-                                "aria-label": "Copy install command",
-                                "data-copied": if install_copied { "true" } else { "false" },
-                                onclick: move |_| {
-                                    browser::copy_text(quick_install);
-                                    copied_install.set(true);
-                                    spawn(async move {
-                                        browser::sleep_ms(1800).await;
-                                        copied_install.set(false);
-                                    });
-                                },
-                                if install_copied {
-                                    svg {
-                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
-                                        stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
-                                        "aria-hidden": "true",
-                                        polyline { points: "20 6 9 17 4 12" }
+                        if ai_skill_cmd.is_some() || llms_txt_url.is_some() {
+                            div { class: "kit-rail-section",
+                                div { class: "kit-rail-title", "{l.ai_resources}" }
+                                if let Some(cmd) = ai_skill_cmd {
+                                    div { class: "kit-rail-ai-box",
+                                        span { class: "kit-rail-ai-label", "Add AI Skill" }
+                                        button {
+                                            r#type: "button",
+                                            class: if skill_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
+                                            title: "Copy one-click AI skill install command",
+                                            "data-copied": if skill_copied { "true" } else { "false" },
+                                            onclick: move |_| {
+                                                browser::copy_text(cmd);
+                                                copied_skill.set(true);
+                                                spawn(async move {
+                                                    browser::sleep_ms(1800).await;
+                                                    copied_skill.set(false);
+                                                });
+                                            },
+                                            if skill_copied { "Copied ✓" } else { "Copy" }
+                                        }
                                     }
-                                } else {
-                                    svg {
-                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
-                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
-                                        "aria-hidden": "true",
-                                        rect { x: "9", y: "9", width: "13", height: "13", rx: "2" }
-                                        path { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }
+                                }
+                                if let Some(url) = llms_txt_url {
+                                    a {
+                                        class: "kit-rail-ai-link",
+                                        href: "{url}",
+                                        target: "_blank",
+                                        rel: "noopener noreferrer",
+                                        span { "llms.txt" }
+                                        span { "aria-hidden": "true", "↗" }
                                     }
                                 }
                             }
                         }
-                    }
-                    if !snapshot_stats.is_empty() {
-                        div { class: "kit-rail-section",
-                            div { class: "kit-rail-title", "{l.library_snapshot}" }
-                            div { class: "kit-snapshot-card",
-                                for stat in snapshot_stats.iter() {
-                                    div { key: "{stat.label}", class: "kit-snapshot-row",
-                                        span { "{stat.label}" }
-                                        strong { "{stat.value}" }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if ai_skill_cmd.is_some() || llms_txt_url.is_some() {
-                        div { class: "kit-rail-section",
-                            div { class: "kit-rail-title", "{l.ai_resources}" }
-                            if let Some(cmd) = ai_skill_cmd {
-                                div { class: "kit-rail-ai-box",
-                                    span { class: "kit-rail-ai-label", "Add AI Skill" }
-                                    button {
-                                        r#type: "button",
-                                        class: if skill_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
-                                        title: "Copy one-click AI skill install command",
-                                        "data-copied": if skill_copied { "true" } else { "false" },
-                                        onclick: move |_| {
-                                            browser::copy_text(cmd);
-                                            copied_skill.set(true);
-                                            spawn(async move {
-                                                browser::sleep_ms(1800).await;
-                                                copied_skill.set(false);
-                                            });
-                                        },
-                                        if skill_copied { "Copied ✓" } else { "Copy" }
-                                    }
-                                }
-                            }
-                            if let Some(url) = llms_txt_url {
+                        if let Some(promo) = rail_promo {
+                            div { class: "kit-rail-section",
+                                div { class: "kit-rail-title", "{promo.eyebrow}" }
                                 a {
-                                    class: "kit-rail-ai-link",
-                                    href: "{url}",
+                                    class: "kit-rail-promo",
+                                    href: "{promo.href}",
                                     target: "_blank",
                                     rel: "noopener noreferrer",
-                                    span { "llms.txt" }
-                                    span { "aria-hidden": "true", "↗" }
+                                    span { class: "kit-rail-promo-title", "{promo.title}" }
+                                    span { class: "kit-rail-promo-desc", "{promo.description}" }
+                                    span { class: "kit-rail-promo-cta", "{promo.cta_label}" }
                                 }
                             }
+                        }
+                        if let Some(extra) = rail_extra {
+                            div { class: "kit-rail-section", {extra} }
                         }
                     }
                 }
