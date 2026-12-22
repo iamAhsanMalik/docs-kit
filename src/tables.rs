@@ -33,8 +33,11 @@ pub struct PartRow {
 pub fn CodeBlock(
     /// Filename or language label in the card header.
     title: &'static str,
-    /// Source code text.
+    /// Raw source code text (also copied on click).
     code: &'static str,
+    /// Optional pre-highlighted HTML spans (`<span class="kit-syn-*">`) emitted at build time.
+    #[props(default)]
+    highlighted_html: Option<&'static str>,
 ) -> Element {
     let mut copied = use_signal(|| false);
     let is_copied = *copied.read();
@@ -60,7 +63,11 @@ pub fn CodeBlock(
                 }
             }
             pre { class: "kit-code-block", tabindex: "0",
-                code { "{code}" }
+                if let Some(html) = highlighted_html {
+                    code { dangerous_inner_html: "{html}" }
+                } else {
+                    code { "{code}" }
+                }
             }
         }
     }

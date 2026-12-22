@@ -34,6 +34,9 @@ jobs:
           cargo check --all-targets
           cargo check --all-features
           cargo check --target wasm32-unknown-unknown
+      - name: Test host-side Markdown compiler (dx-docs-md)
+        run: |
+          cargo test --manifest-path crates/dx-docs-md/Cargo.toml
       - name: Verify CSS isolation invariants
         run: |
           grep -q '@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell;' assets/kit-bridge.css
