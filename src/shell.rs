@@ -1,6 +1,6 @@
 //! 3-column `dioxus-ui` documentation shell powered by conflict-free layered
 //! `kit-bridge.css` (`@layer dx-kit.*` + `@scope` demo isolation) with:
-//! - Desktop sticky navbar, multi-version dropdown, multi-language / RTL switcher,
+//! - Desktop sticky navbar, searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`),
 //!   `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
 //!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
 //!   58px collapsible icon-rail sidebar
@@ -8,7 +8,7 @@
 //! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
 //!   and optional `AI / LLM` skill & `llms.txt` box (plus collapsible mobile TOC)
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
-//!   with scalable drill-down Version & Language searchable sub-sheets
+//!   with searchable drill-down Version & Language sub-sheets
 //! - Automatic Previous / Next footer pager (`.dx-component-pager`)
 //! - Strictly zero `document::eval`.
 
@@ -404,13 +404,13 @@ pub fn DocsShell(
     /// Optional extra controls rendered in the top-right navbar before the accent picker.
     #[props(default)]
     header_extra: Option<Element>,
-    /// Optional list of selectable versions; turns the version chip into an interactive switcher.
+    /// Optional list of selectable versions; turns the version chip into a searchable combobox.
     #[props(default)]
     versions: &'static [VersionOption],
     /// Currently selected version `id` (defaults to `version`).
     #[props(default)]
     active_version: Option<&'static str>,
-    /// Callback invoked when the user picks a version from the dropdown.
+    /// Callback invoked when the user picks a version from the combobox.
     #[props(default)]
     on_version_change: Option<EventHandler<&'static str>>,
     /// Optional list of selectable languages / locales (supports LTR & RTL).
@@ -419,7 +419,7 @@ pub fn DocsShell(
     /// Currently selected locale `code` (e.g. `"en"`, `"ur"`).
     #[props(default)]
     active_locale: Option<&'static str>,
-    /// Callback invoked when the user picks a locale from the dropdown.
+    /// Callback invoked when the user picks a locale from the combobox.
     #[props(default)]
     on_locale_change: Option<EventHandler<&'static str>>,
     /// Optional localized UI labels for shell chrome (defaults to English).
@@ -446,7 +446,11 @@ pub fn DocsShell(
     let mut settings_filter = use_signal(String::new);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
     let mut version_menu_open = use_signal(|| false);
+    let mut version_query = use_signal(String::new);
+    let mut version_selected_idx = use_signal(|| 0_usize);
     let mut locale_menu_open = use_signal(|| false);
+    let mut locale_query = use_signal(String::new);
+    let mut locale_selected_idx = use_signal(|| 0_usize);
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
     let mut last_active_id = use_signal(|| active_id);
@@ -484,10 +488,20 @@ pub fn DocsShell(
         })
     });
 
-    // Focus the Command Palette input whenever it opens.
+    // Focus the active search input whenever the palette or a desktop combobox opens.
     use_effect(move || {
         if *cmd_open.read() {
             browser::focus_selector(".kit-cmd-input");
+        }
+    });
+    use_effect(move || {
+        if *version_menu_open.read() {
+            browser::focus_selector(".dx-version-combobox-input");
+        }
+    });
+    use_effect(move || {
+        if *locale_menu_open.read() {
+            browser::focus_selector(".dx-locale-combobox-input");
         }
     });
 
@@ -519,6 +533,8 @@ pub fn DocsShell(
     let skill_copied = *copied_skill.read();
     let q = filter_query.read().trim().to_lowercase();
     let cq = cmd_query.read().trim().to_lowercase();
+    let vq = version_query.read().trim().to_lowercase();
+    let lq = locale_query.read().trim().to_lowercase();
     let sq = settings_filter.read().trim().to_lowercase();
 
     let cur_ver_id = active_version.unwrap_or(version);
@@ -533,6 +549,44 @@ pub fn DocsShell(
     let is_rtl = cur_locale.map(|loc| loc.rtl).unwrap_or(false);
     let html_lang = cur_locale.map(|loc| loc.code).unwrap_or("en");
 
+    // Desktop combobox filtered lists + keyboard focus tracking
+    let desktop_versions: Vec<VersionOption> = versions
+        .iter()
+        .copied()
+        .filter(|v| {
+            vq.is_empty()
+                || v.label.to_lowercase().contains(&vq)
+                || v.id.to_lowercase().contains(&vq)
+                || v.badge.is_some_and(|b| b.to_lowercase().contains(&vq))
+        })
+        .collect();
+    let desktop_ver_count = desktop_versions.len();
+    let active_ver_idx = if desktop_ver_count == 0 {
+        0
+    } else {
+        (*version_selected_idx.read()).min(desktop_ver_count - 1)
+    };
+    let active_desktop_ver_id = desktop_versions.get(active_ver_idx).map(|v| v.id);
+
+    let desktop_locales: Vec<LocaleOption> = locales
+        .iter()
+        .copied()
+        .filter(|loc| {
+            lq.is_empty()
+                || loc.native_label.to_lowercase().contains(&lq)
+                || loc.label.to_lowercase().contains(&lq)
+                || loc.code.to_lowercase().contains(&lq)
+        })
+        .collect();
+    let desktop_loc_count = desktop_locales.len();
+    let active_loc_idx = if desktop_loc_count == 0 {
+        0
+    } else {
+        (*locale_selected_idx.read()).min(desktop_loc_count - 1)
+    };
+    let active_desktop_loc_code = desktop_locales.get(active_loc_idx).map(|loc| loc.code);
+
+    // Mobile drill-down sub-sheet filtered lists
     let filtered_versions: Vec<VersionOption> = versions
         .iter()
         .copied()
@@ -543,6 +597,7 @@ pub fn DocsShell(
                 || v.badge.is_some_and(|b| b.to_lowercase().contains(&sq))
         })
         .collect();
+    let first_mobile_ver_id = filtered_versions.first().map(|v| v.id);
 
     let filtered_locales: Vec<LocaleOption> = locales
         .iter()
@@ -554,6 +609,7 @@ pub fn DocsShell(
                 || loc.code.to_lowercase().contains(&sq)
         })
         .collect();
+    let first_mobile_loc_code = filtered_locales.first().map(|loc| loc.code);
 
     let home_id = nav_items.first().map(|n| n.id).unwrap_or("overview");
     let first_api_id = nav_items
@@ -862,12 +918,17 @@ pub fn DocsShell(
                                 button {
                                     r#type: "button",
                                     class: "dx-version-trigger",
-                                    "aria-haspopup": "menu",
+                                    "data-testid": "desktop-version-trigger",
+                                    "aria-haspopup": "listbox",
                                     "aria-expanded": if is_ver_open { "true" } else { "false" },
                                     title: "Switch documentation version",
                                     onclick: move |_| {
                                         locale_menu_open.set(false);
                                         let next = !*version_menu_open.read();
+                                        if next {
+                                            version_query.set(String::new());
+                                            version_selected_idx.set(0);
+                                        }
                                         version_menu_open.set(next);
                                     },
                                     span { "{cur_ver_label}" }
@@ -879,29 +940,112 @@ pub fn DocsShell(
                                     }
                                 }
                                 if is_ver_open {
-                                    div { class: "dx-version-menu", role: "menu", "aria-label": "Documentation versions",
-                                        for ver in versions.iter() {
-                                            {
-                                                let vid = ver.id;
-                                                let is_cur = vid == cur_ver_id;
-                                                rsx! {
-                                                    button {
-                                                        key: "{vid}",
-                                                        r#type: "button",
-                                                        role: "menuitem",
-                                                        class: if is_cur { "dx-version-option dx-version-option-active" } else { "dx-version-option" },
-                                                        onclick: move |_| {
-                                                            if let Some(cb) = on_version_change {
-                                                                cb.call(vid);
+                                    div { class: "dx-version-menu dx-combobox-menu",
+                                        div { class: "dx-combobox-search-wrap",
+                                            svg {
+                                                class: "dx-combobox-search-icon",
+                                                width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                "aria-hidden": "true",
+                                                circle { cx: "11", cy: "11", r: "8" }
+                                                line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                                            }
+                                            input {
+                                                class: "dx-combobox-input dx-version-combobox-input",
+                                                r#type: "search",
+                                                role: "combobox",
+                                                "aria-expanded": "true",
+                                                "aria-controls": "dx-version-listbox",
+                                                "aria-label": "Search versions",
+                                                placeholder: "Search versions...",
+                                                autofocus: true,
+                                                value: "{version_query}",
+                                                oninput: move |evt| {
+                                                    version_query.set(evt.value());
+                                                    version_selected_idx.set(0);
+                                                },
+                                                onkeydown: move |evt| {
+                                                    match evt.key() {
+                                                        Key::Named(NamedKey::ArrowDown) => {
+                                                            evt.prevent_default();
+                                                            if desktop_ver_count > 0 {
+                                                                version_selected_idx.set((active_ver_idx + 1) % desktop_ver_count);
                                                             }
-                                                            version_menu_open.set(false);
-                                                        },
-                                                        span { "{ver.label}" }
-                                                        if let Some(tag) = ver.badge {
-                                                            span { class: "kit-menu-tag", "{tag}" }
+                                                        }
+                                                        Key::Named(NamedKey::ArrowUp) => {
+                                                            evt.prevent_default();
+                                                            if desktop_ver_count > 0 {
+                                                                let prev = if active_ver_idx == 0 {
+                                                                    desktop_ver_count - 1
+                                                                } else {
+                                                                    active_ver_idx - 1
+                                                                };
+                                                                version_selected_idx.set(prev);
+                                                            }
+                                                        }
+                                                        Key::Named(NamedKey::Enter) => {
+                                                            if let Some(vid) = active_desktop_ver_id {
+                                                                evt.prevent_default();
+                                                                if let Some(cb) = on_version_change {
+                                                                    cb.call(vid);
+                                                                }
+                                                                version_menu_open.set(false);
+                                                            }
+                                                        }
+                                                        _ => {}
+                                                    }
+                                                },
+                                            }
+                                        }
+                                        div {
+                                            id: "dx-version-listbox",
+                                            class: "dx-combobox-list",
+                                            role: "listbox",
+                                            "aria-label": "Documentation versions",
+                                            for (idx, ver) in desktop_versions.iter().enumerate() {
+                                                {
+                                                    let vid = ver.id;
+                                                    let is_cur = vid == cur_ver_id;
+                                                    let is_foc = idx == active_ver_idx;
+                                                    rsx! {
+                                                        button {
+                                                            key: "{vid}",
+                                                            r#type: "button",
+                                                            role: "option",
+                                                            "aria-selected": if is_cur { "true" } else { "false" },
+                                                            class: if is_cur || is_foc {
+                                                                "dx-version-option dx-version-option-active"
+                                                            } else {
+                                                                "dx-version-option"
+                                                            },
+                                                            onmouseenter: move |_| version_selected_idx.set(idx),
+                                                            onclick: move |_| {
+                                                                if let Some(cb) = on_version_change {
+                                                                    cb.call(vid);
+                                                                }
+                                                                version_menu_open.set(false);
+                                                            },
+                                                            span { class: "dx-combobox-opt-main",
+                                                                span { "{ver.label}" }
+                                                                if let Some(tag) = ver.badge {
+                                                                    span { class: "kit-menu-tag", "{tag}" }
+                                                                }
+                                                            }
+                                                            if is_cur {
+                                                                svg {
+                                                                    class: "dx-sheet-check",
+                                                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                                    stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
+                                                                    "aria-hidden": "true",
+                                                                    polyline { points: "20 6 9 17 4 12" }
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
+                                            }
+                                            if desktop_versions.is_empty() {
+                                                div { class: "dx-combobox-empty", "No matching versions." }
                                             }
                                         }
                                     }
@@ -973,12 +1117,17 @@ pub fn DocsShell(
                                 button {
                                     r#type: "button",
                                     class: "kit-locale-trigger",
-                                    "aria-haspopup": "menu",
+                                    "data-testid": "desktop-locale-trigger",
+                                    "aria-haspopup": "listbox",
                                     "aria-expanded": if is_loc_open { "true" } else { "false" },
                                     title: "Switch language",
                                     onclick: move |_| {
                                         version_menu_open.set(false);
                                         let next = !*locale_menu_open.read();
+                                        if next {
+                                            locale_query.set(String::new());
+                                            locale_selected_idx.set(0);
+                                        }
                                         locale_menu_open.set(next);
                                     },
                                     svg {
@@ -992,27 +1141,110 @@ pub fn DocsShell(
                                     span { "{cur_locale_label}" }
                                 }
                                 if is_loc_open {
-                                    div { class: "dx-version-menu kit-locale-menu", role: "menu", "aria-label": "Language",
-                                        for loc in locales.iter() {
-                                            {
-                                                let code = loc.code;
-                                                let is_cur = cur_locale.is_some_and(|c| c.code == code);
-                                                rsx! {
-                                                    button {
-                                                        key: "{code}",
-                                                        r#type: "button",
-                                                        role: "menuitem",
-                                                        class: if is_cur { "dx-version-option dx-version-option-active" } else { "dx-version-option" },
-                                                        onclick: move |_| {
-                                                            if let Some(cb) = on_locale_change {
-                                                                cb.call(code);
+                                    div { class: "dx-version-menu kit-locale-menu dx-combobox-menu",
+                                        div { class: "dx-combobox-search-wrap",
+                                            svg {
+                                                class: "dx-combobox-search-icon",
+                                                width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                "aria-hidden": "true",
+                                                circle { cx: "11", cy: "11", r: "8" }
+                                                line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                                            }
+                                            input {
+                                                class: "dx-combobox-input dx-locale-combobox-input",
+                                                r#type: "search",
+                                                role: "combobox",
+                                                "aria-expanded": "true",
+                                                "aria-controls": "dx-locale-listbox",
+                                                "aria-label": "Search languages",
+                                                placeholder: "Search languages...",
+                                                autofocus: true,
+                                                value: "{locale_query}",
+                                                oninput: move |evt| {
+                                                    locale_query.set(evt.value());
+                                                    locale_selected_idx.set(0);
+                                                },
+                                                onkeydown: move |evt| {
+                                                    match evt.key() {
+                                                        Key::Named(NamedKey::ArrowDown) => {
+                                                            evt.prevent_default();
+                                                            if desktop_loc_count > 0 {
+                                                                locale_selected_idx.set((active_loc_idx + 1) % desktop_loc_count);
                                                             }
-                                                            locale_menu_open.set(false);
-                                                        },
-                                                        span { "{loc.native_label}" }
-                                                        span { class: "kit-menu-tag", "{loc.label}" }
+                                                        }
+                                                        Key::Named(NamedKey::ArrowUp) => {
+                                                            evt.prevent_default();
+                                                            if desktop_loc_count > 0 {
+                                                                let prev = if active_loc_idx == 0 {
+                                                                    desktop_loc_count - 1
+                                                                } else {
+                                                                    active_loc_idx - 1
+                                                                };
+                                                                locale_selected_idx.set(prev);
+                                                            }
+                                                        }
+                                                        Key::Named(NamedKey::Enter) => {
+                                                            if let Some(code) = active_desktop_loc_code {
+                                                                evt.prevent_default();
+                                                                if let Some(cb) = on_locale_change {
+                                                                    cb.call(code);
+                                                                }
+                                                                locale_menu_open.set(false);
+                                                            }
+                                                        }
+                                                        _ => {}
+                                                    }
+                                                },
+                                            }
+                                        }
+                                        div {
+                                            id: "dx-locale-listbox",
+                                            class: "dx-combobox-list",
+                                            role: "listbox",
+                                            "aria-label": "Languages",
+                                            for (idx, loc) in desktop_locales.iter().enumerate() {
+                                                {
+                                                    let code = loc.code;
+                                                    let is_cur = cur_locale.is_some_and(|c| c.code == code);
+                                                    let is_foc = idx == active_loc_idx;
+                                                    rsx! {
+                                                        button {
+                                                            key: "{code}",
+                                                            r#type: "button",
+                                                            role: "option",
+                                                            "aria-selected": if is_cur { "true" } else { "false" },
+                                                            class: if is_cur || is_foc {
+                                                                "dx-version-option dx-version-option-active"
+                                                            } else {
+                                                                "dx-version-option"
+                                                            },
+                                                            onmouseenter: move |_| locale_selected_idx.set(idx),
+                                                            onclick: move |_| {
+                                                                if let Some(cb) = on_locale_change {
+                                                                    cb.call(code);
+                                                                }
+                                                                locale_menu_open.set(false);
+                                                            },
+                                                            span { class: "dx-combobox-opt-main",
+                                                                span { "{loc.native_label}" }
+                                                                span { class: "kit-menu-tag", "{loc.label}" }
+                                                            }
+                                                            if is_cur {
+                                                                svg {
+                                                                    class: "dx-sheet-check",
+                                                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                                    stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
+                                                                    "aria-hidden": "true",
+                                                                    polyline { points: "20 6 9 17 4 12" }
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
+                                            }
+                                            if desktop_locales.is_empty() {
+                                                div { class: "dx-combobox-empty", "No matching languages." }
                                             }
                                         }
                                     }
@@ -1286,17 +1518,60 @@ pub fn DocsShell(
                                 {render_sidebar_nav(true)}
                             } else if cur_settings_view == SettingsView::Versions {
                                 div { class: "dx-sheet-subview",
-                                    if versions.len() > 4 {
+                                    div { class: "dx-sidebar-filter-wrap",
+                                        svg {
+                                            class: "dx-sidebar-filter-icon",
+                                            width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            circle { cx: "11", cy: "11", r: "8" }
+                                            line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                                        }
                                         input {
                                             class: "dx-sidebar-filter",
                                             r#type: "search",
+                                            role: "combobox",
+                                            "aria-expanded": "true",
+                                            "aria-controls": "dx-mobile-version-listbox",
                                             placeholder: "Search versions...",
-                                            "aria-label": "Search documentation versions",
+                                            "aria-label": "Search versions",
                                             value: "{settings_filter}",
                                             oninput: move |evt| settings_filter.set(evt.value()),
+                                            onkeydown: move |evt| {
+                                                if evt.key() == Key::Named(NamedKey::Enter) {
+                                                    if let Some(vid) = first_mobile_ver_id {
+                                                        evt.prevent_default();
+                                                        if let Some(cb) = on_version_change {
+                                                            cb.call(vid);
+                                                        }
+                                                        settings_filter.set(String::new());
+                                                        settings_view.set(SettingsView::Main);
+                                                    }
+                                                }
+                                            },
+                                        }
+                                        if !sq.is_empty() {
+                                            button {
+                                                r#type: "button",
+                                                class: "dx-sidebar-filter-clear",
+                                                title: "Clear search",
+                                                "aria-label": "Clear search",
+                                                onclick: move |_| settings_filter.set(String::new()),
+                                                svg {
+                                                    width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                                    stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                    "aria-hidden": "true",
+                                                    line { x1: "18", y1: "6", x2: "6", y2: "18" }
+                                                    line { x1: "6", y1: "6", x2: "18", y2: "18" }
+                                                }
+                                            }
                                         }
                                     }
-                                    div { class: "dx-sheet-list",
+                                    div {
+                                        id: "dx-mobile-version-listbox",
+                                        class: "dx-sheet-list",
+                                        role: "listbox",
+                                        "aria-label": "Documentation versions",
                                         for ver in filtered_versions.iter() {
                                             {
                                                 let vid = ver.id;
@@ -1305,8 +1580,9 @@ pub fn DocsShell(
                                                     button {
                                                         key: "sheet-ver-{vid}",
                                                         r#type: "button",
+                                                        role: "option",
                                                         class: if is_sel { "dx-sheet-list-row dx-sheet-list-row--active" } else { "dx-sheet-list-row" },
-                                                        "aria-pressed": if is_sel { "true" } else { "false" },
+                                                        "aria-selected": if is_sel { "true" } else { "false" },
                                                         onclick: move |_| {
                                                             if let Some(cb) = on_version_change {
                                                                 cb.call(vid);
@@ -1340,17 +1616,60 @@ pub fn DocsShell(
                                 }
                             } else if cur_settings_view == SettingsView::Locales {
                                 div { class: "dx-sheet-subview",
-                                    if locales.len() > 4 {
+                                    div { class: "dx-sidebar-filter-wrap",
+                                        svg {
+                                            class: "dx-sidebar-filter-icon",
+                                            width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            circle { cx: "11", cy: "11", r: "8" }
+                                            line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                                        }
                                         input {
                                             class: "dx-sidebar-filter",
                                             r#type: "search",
+                                            role: "combobox",
+                                            "aria-expanded": "true",
+                                            "aria-controls": "dx-mobile-locale-listbox",
                                             placeholder: "Search languages...",
                                             "aria-label": "Search languages",
                                             value: "{settings_filter}",
                                             oninput: move |evt| settings_filter.set(evt.value()),
+                                            onkeydown: move |evt| {
+                                                if evt.key() == Key::Named(NamedKey::Enter) {
+                                                    if let Some(code) = first_mobile_loc_code {
+                                                        evt.prevent_default();
+                                                        if let Some(cb) = on_locale_change {
+                                                            cb.call(code);
+                                                        }
+                                                        settings_filter.set(String::new());
+                                                        settings_view.set(SettingsView::Main);
+                                                    }
+                                                }
+                                            },
+                                        }
+                                        if !sq.is_empty() {
+                                            button {
+                                                r#type: "button",
+                                                class: "dx-sidebar-filter-clear",
+                                                title: "Clear search",
+                                                "aria-label": "Clear search",
+                                                onclick: move |_| settings_filter.set(String::new()),
+                                                svg {
+                                                    width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                                    stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                    "aria-hidden": "true",
+                                                    line { x1: "18", y1: "6", x2: "6", y2: "18" }
+                                                    line { x1: "6", y1: "6", x2: "18", y2: "18" }
+                                                }
+                                            }
                                         }
                                     }
-                                    div { class: "dx-sheet-list",
+                                    div {
+                                        id: "dx-mobile-locale-listbox",
+                                        class: "dx-sheet-list",
+                                        role: "listbox",
+                                        "aria-label": "Languages",
                                         for loc in filtered_locales.iter() {
                                             {
                                                 let code = loc.code;
@@ -1359,8 +1678,9 @@ pub fn DocsShell(
                                                     button {
                                                         key: "sheet-loc-{code}",
                                                         r#type: "button",
+                                                        role: "option",
                                                         class: if is_sel { "dx-sheet-list-row dx-sheet-list-row--active" } else { "dx-sheet-list-row" },
-                                                        "aria-pressed": if is_sel { "true" } else { "false" },
+                                                        "aria-selected": if is_sel { "true" } else { "false" },
                                                         onclick: move |_| {
                                                             if let Some(cb) = on_locale_change {
                                                                 cb.call(code);

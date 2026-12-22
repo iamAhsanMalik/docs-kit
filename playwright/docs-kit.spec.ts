@@ -54,6 +54,34 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(filter).toHaveValue("");
   });
 
+  test("desktop Version and Language comboboxes support live search + Enter selection", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+
+    // Searchable Version combobox
+    const verTrigger = page.getByTestId("desktop-version-trigger");
+    await verTrigger.click();
+    const verInput = page.getByRole("combobox", { name: "Search versions" });
+    await expect(verInput).toBeVisible();
+    await verInput.fill("0.1");
+    await verInput.press("Enter");
+    await expect(verTrigger).toContainText("v0.1.0");
+
+    // Searchable Language combobox (switch to Urdu RTL)
+    const locTrigger = page.getByTestId("desktop-locale-trigger");
+    await locTrigger.click();
+    const locInput = page.getByRole("combobox", { name: "Search languages" });
+    await expect(locInput).toBeVisible();
+    await locInput.fill("ur");
+    await locInput.press("Enter");
+
+    const shell = page.locator(".dx-app-shell");
+    await expect(shell).toHaveAttribute("dir", "rtl");
+    await expect(shell).toHaveAttribute("lang", "ur");
+  });
+
   test("PreviewWindow fullscreen expands truly edge-to-edge with zero outer gap", async ({
     page,
   }) => {
@@ -147,7 +175,7 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     expect(styles.btnBg).toBe("rgb(245, 158, 11)");
   });
 
-  test("mobile (390x844): zero overflow, bottom-sheet search, and scalable drill-down Version/Language sheets", async ({
+  test("mobile (390x844): zero overflow, bottom-sheet search, and searchable Version/Language sub-sheets", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -169,20 +197,23 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await page.keyboard.press("Escape");
     await expect(cmdDialog).toBeHidden();
 
-    // Theme sheet -> drill-down Version sub-sheet
+    // Theme sheet -> searchable drill-down Version sub-sheet
     await page.locator(".dx-mobile-bottom-nav button", { hasText: "Theme" }).click();
     await page.getByTestId("mobile-version-row").click();
     await expect(page.locator(".dx-sheet-title")).toHaveText("Select Version");
-    await page.locator(".dx-sheet-list-row", { hasText: "v0.1.0" }).click();
+    const verSearch = page.getByRole("combobox", { name: "Search versions" });
+    await expect(verSearch).toBeVisible();
+    await verSearch.fill("0.1");
+    await verSearch.press("Enter");
     await expect(page.getByTestId("mobile-version-row")).toContainText("v0.1.0");
 
     // Drill-down searchable Language sub-sheet -> switch to Urdu (RTL)
     await page.getByTestId("mobile-locale-row").click();
     await expect(page.locator(".dx-sheet-title")).toHaveText("Select Language");
-    const langSearch = page.getByRole("searchbox", { name: "Search languages" });
+    const langSearch = page.getByRole("combobox", { name: "Search languages" });
     await expect(langSearch).toBeVisible();
     await langSearch.fill("ur");
-    await page.locator(".dx-sheet-list-row", { hasText: "اردو" }).click();
+    await langSearch.press("Enter");
 
     const shell = page.locator(".dx-app-shell");
     await expect(shell).toHaveAttribute("dir", "rtl");
