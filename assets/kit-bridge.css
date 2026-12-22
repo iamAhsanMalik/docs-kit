@@ -399,7 +399,7 @@
     white-space: nowrap;
   }
 
-  /* Version & Locale Dropdowns */
+  /* Version & Locale Dropdowns (bounded height for many items) */
   .dx-app-shell .dx-version-wrap {
     position: relative;
   }
@@ -438,7 +438,10 @@
     top: calc(100% + 6px);
     inset-inline-start: 0;
     z-index: 1200;
-    min-width: 175px;
+    min-width: 185px;
+    max-height: 280px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 4px;
     border-radius: 10px;
     background: var(--kit-surface-1);
@@ -2378,7 +2381,7 @@
     flex-shrink: 0;
   }
 
-  /* Mobile Bottom Nav Bar & Bottom Sheets (<= 820px) */
+  /* Mobile Bottom Nav Bar & Scalable Drill-Down Bottom Sheets (<= 820px) */
   .dx-app-shell .dx-mobile-bottom-nav {
     display: none;
   }
@@ -2424,15 +2427,40 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--kit-border);
     flex-shrink: 0;
+  }
+
+  .dx-app-shell .dx-sheet-header-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .dx-sheet-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 28px;
+    padding: 0 8px 0 5px;
+    border-radius: 7px;
+    background: var(--kit-surface-2);
+    border: 1px solid var(--kit-border);
+    color: var(--kit-fg-2);
+    font-size: 0.77rem;
+    font-weight: 550;
   }
 
   .dx-app-shell .dx-sheet-title {
     font-size: 0.92rem;
     font-weight: 650;
     color: var(--kit-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .dx-app-shell .dx-sheet-done {
@@ -2444,6 +2472,7 @@
     color: var(--kit-fg);
     font-size: 0.78rem;
     font-weight: 550;
+    flex-shrink: 0;
   }
 
   .dx-app-shell .dx-sheet-body {
@@ -2488,6 +2517,110 @@
     border-color: var(--kit-accent);
     color: var(--kit-fg);
     font-weight: 600;
+  }
+
+  /* Drill-down summary rows (scalable for 20+ versions/languages) */
+  .dx-app-shell .dx-sheet-nav-group {
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    border: 1px solid var(--kit-border);
+    background: var(--kit-surface-2);
+    overflow: hidden;
+  }
+
+  .dx-app-shell .dx-sheet-nav-row {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--kit-border);
+    color: var(--kit-fg);
+    font-size: 0.85rem;
+    font-weight: 520;
+    text-align: start;
+    transition: background-color 120ms ease;
+  }
+
+  .dx-app-shell .dx-sheet-nav-row:last-child {
+    border-bottom: 0;
+  }
+
+  .dx-app-shell .dx-sheet-nav-row:hover {
+    background: var(--kit-surface-4);
+  }
+
+  .dx-app-shell .dx-sheet-nav-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--kit-muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .dx-app-shell .dx-sheet-subview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dx-app-shell .dx-sheet-subview .dx-sidebar-filter {
+    padding-inline-start: 11px;
+    height: 36px;
+    font-size: 0.85rem;
+  }
+
+  .dx-app-shell .dx-sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .dx-app-shell .dx-sheet-list-row {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--kit-fg-2);
+    font-size: 0.86rem;
+    text-align: start;
+    transition: background-color 110ms ease;
+  }
+
+  .dx-app-shell .dx-sheet-list-row:hover {
+    background: var(--kit-surface-3);
+  }
+
+  .dx-app-shell .dx-sheet-list-row--active {
+    background: var(--kit-surface-4);
+    color: var(--kit-fg);
+    font-weight: 600;
+  }
+
+  .dx-app-shell .dx-sheet-list-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .dx-sheet-list-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dx-app-shell .dx-sheet-check {
+    color: var(--kit-accent-text);
+    flex-shrink: 0;
   }
 
   /* Responsive Breakpoints */

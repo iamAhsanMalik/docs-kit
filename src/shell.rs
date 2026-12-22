@@ -7,7 +7,7 @@
 //! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
 //!   and optional `AI / LLM` skill & `llms.txt` box (plus collapsible mobile TOC)
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
-//!   and slide-up bottom sheets (`.dx-bottom-sheet`)
+//!   with scalable drill-down Version & Language searchable sub-sheets
 //! - Automatic Previous / Next footer pager (`.dx-component-pager`)
 //! - Strictly zero `document::eval`.
 
@@ -64,6 +64,13 @@ enum MobileSheet {
     None,
     Browse,
     Theme,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SettingsView {
+    Main,
+    Versions,
+    Locales,
 }
 
 /// Sidebar navigation entry.
@@ -434,6 +441,8 @@ pub fn DocsShell(
     let mut cmd_selected_idx = use_signal(|| 0_usize);
     let mut compact_sidebar = use_signal(|| false);
     let mut mobile_sheet = use_signal(|| MobileSheet::None);
+    let mut settings_view = use_signal(|| SettingsView::Main);
+    let mut settings_filter = use_signal(String::new);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
     let mut version_menu_open = use_signal(|| false);
     let mut locale_menu_open = use_signal(|| false);
@@ -461,6 +470,7 @@ pub fn DocsShell(
     let is_light = cur_theme == ColorTheme::Light;
     let is_compact = *compact_sidebar.read();
     let cur_sheet = *mobile_sheet.read();
+    let cur_settings_view = *settings_view.read();
     let is_cmd = *cmd_open.read();
     let is_ver_open = *version_menu_open.read();
     let is_loc_open = *locale_menu_open.read();
@@ -468,20 +478,41 @@ pub fn DocsShell(
     let skill_copied = *copied_skill.read();
     let q = filter_query.read().trim().to_lowercase();
     let cq = cmd_query.read().trim().to_lowercase();
+    let sq = settings_filter.read().trim().to_lowercase();
 
     let cur_ver_id = active_version.unwrap_or(version);
-    let cur_ver_label = versions
-        .iter()
-        .find(|v| v.id == cur_ver_id)
-        .map(|v| v.label)
-        .unwrap_or(cur_ver_id);
+    let cur_ver_opt = versions.iter().find(|v| v.id == cur_ver_id).copied();
+    let cur_ver_label = cur_ver_opt.map(|v| v.label).unwrap_or(cur_ver_id);
 
     let cur_locale = active_locale
         .and_then(|code| locales.iter().find(|loc| loc.code == code).copied())
         .or_else(|| locales.first().copied());
     let cur_locale_label = cur_locale.map(|loc| loc.label).unwrap_or("EN");
+    let cur_locale_native = cur_locale.map(|loc| loc.native_label).unwrap_or("English");
     let is_rtl = cur_locale.map(|loc| loc.rtl).unwrap_or(false);
     let html_lang = cur_locale.map(|loc| loc.code).unwrap_or("en");
+
+    let filtered_versions: Vec<VersionOption> = versions
+        .iter()
+        .copied()
+        .filter(|v| {
+            sq.is_empty()
+                || v.label.to_lowercase().contains(&sq)
+                || v.id.to_lowercase().contains(&sq)
+                || v.badge.is_some_and(|b| b.to_lowercase().contains(&sq))
+        })
+        .collect();
+
+    let filtered_locales: Vec<LocaleOption> = locales
+        .iter()
+        .copied()
+        .filter(|loc| {
+            sq.is_empty()
+                || loc.native_label.to_lowercase().contains(&sq)
+                || loc.label.to_lowercase().contains(&sq)
+                || loc.code.to_lowercase().contains(&sq)
+        })
+        .collect();
 
     let home_id = nav_items.first().map(|n| n.id).unwrap_or("overview");
     let first_api_id = nav_items
@@ -526,6 +557,16 @@ pub fn DocsShell(
             || item.group.to_lowercase().contains(&q)
             || item.id.to_lowercase().contains(&q)
     });
+
+    let sheet_title = if cur_sheet == MobileSheet::Browse {
+        l.mobile_browse
+    } else {
+        match cur_settings_view {
+            SettingsView::Main => "Appearance & Settings",
+            SettingsView::Versions => "Select Version",
+            SettingsView::Locales => "Select Language",
+        }
+    };
 
     let render_sidebar_nav = |close_mobile: bool| {
         let q = q.clone();
@@ -745,6 +786,7 @@ pub fn DocsShell(
                     }
                     if *mobile_sheet.read() != MobileSheet::None {
                         mobile_sheet.set(MobileSheet::None);
+                        settings_view.set(SettingsView::Main);
                     }
                     if *version_menu_open.read() {
                         version_menu_open.set(false);
@@ -1186,28 +1228,161 @@ pub fn DocsShell(
             if cur_sheet != MobileSheet::None {
                 div {
                     class: "dx-sheet-backdrop",
-                    onclick: move |_| mobile_sheet.set(MobileSheet::None),
+                    onclick: move |_| {
+                        mobile_sheet.set(MobileSheet::None);
+                        settings_view.set(SettingsView::Main);
+                    },
                     div {
                         class: "dx-bottom-sheet",
                         role: "dialog",
                         "aria-modal": "true",
-                        "aria-label": if cur_sheet == MobileSheet::Browse { "Browse documentation" } else { "Theme and settings" },
+                        "aria-label": "{sheet_title}",
                         onclick: move |evt| evt.stop_propagation(),
                         div { class: "dx-sheet-handle", "aria-hidden": "true" }
                         div { class: "dx-sheet-header",
-                            span { class: "dx-sheet-title",
-                                if cur_sheet == MobileSheet::Browse { "{l.mobile_browse}" } else { "Appearance & Settings" }
+                            div { class: "dx-sheet-header-left",
+                                if cur_sheet == MobileSheet::Theme && cur_settings_view != SettingsView::Main {
+                                    button {
+                                        r#type: "button",
+                                        class: "dx-sheet-back-btn",
+                                        "aria-label": "Back to settings",
+                                        onclick: move |_| {
+                                            settings_filter.set(String::new());
+                                            settings_view.set(SettingsView::Main);
+                                        },
+                                        svg {
+                                            width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                            stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                                            "aria-hidden": "true",
+                                            polyline { points: "15 18 9 12 15 6" }
+                                        }
+                                        span { "Back" }
+                                    }
+                                }
+                                span { class: "dx-sheet-title", "{sheet_title}" }
                             }
                             button {
                                 r#type: "button",
                                 class: "dx-sheet-done",
-                                onclick: move |_| mobile_sheet.set(MobileSheet::None),
+                                onclick: move |_| {
+                                    mobile_sheet.set(MobileSheet::None);
+                                    settings_view.set(SettingsView::Main);
+                                },
                                 "Done"
                             }
                         }
                         div { class: "dx-sheet-body",
                             if cur_sheet == MobileSheet::Browse {
                                 {render_sidebar_nav(true)}
+                            } else if cur_settings_view == SettingsView::Versions {
+                                div { class: "dx-sheet-subview",
+                                    if versions.len() > 4 {
+                                        input {
+                                            class: "dx-sidebar-filter",
+                                            r#type: "search",
+                                            placeholder: "Search versions...",
+                                            "aria-label": "Search documentation versions",
+                                            value: "{settings_filter}",
+                                            oninput: move |evt| settings_filter.set(evt.value()),
+                                        }
+                                    }
+                                    div { class: "dx-sheet-list",
+                                        for ver in filtered_versions.iter() {
+                                            {
+                                                let vid = ver.id;
+                                                let is_sel = vid == cur_ver_id;
+                                                rsx! {
+                                                    button {
+                                                        key: "sheet-ver-{vid}",
+                                                        r#type: "button",
+                                                        class: if is_sel { "dx-sheet-list-row dx-sheet-list-row--active" } else { "dx-sheet-list-row" },
+                                                        "aria-pressed": if is_sel { "true" } else { "false" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_version_change {
+                                                                cb.call(vid);
+                                                            }
+                                                            settings_filter.set(String::new());
+                                                            settings_view.set(SettingsView::Main);
+                                                        },
+                                                        span { class: "dx-sheet-list-main",
+                                                            span { class: "dx-sheet-list-title", "{ver.label}" }
+                                                            if let Some(tag) = ver.badge {
+                                                                span { class: "kit-menu-tag", "{tag}" }
+                                                            }
+                                                        }
+                                                        if is_sel {
+                                                            svg {
+                                                                class: "dx-sheet-check",
+                                                                width: "15", height: "15", view_box: "0 0 24 24", fill: "none",
+                                                                stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
+                                                                "aria-hidden": "true",
+                                                                polyline { points: "20 6 9 17 4 12" }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if filtered_versions.is_empty() {
+                                            div { class: "kit-cmd-empty", "No matching versions." }
+                                        }
+                                    }
+                                }
+                            } else if cur_settings_view == SettingsView::Locales {
+                                div { class: "dx-sheet-subview",
+                                    if locales.len() > 4 {
+                                        input {
+                                            class: "dx-sidebar-filter",
+                                            r#type: "search",
+                                            placeholder: "Search languages...",
+                                            "aria-label": "Search languages",
+                                            value: "{settings_filter}",
+                                            oninput: move |evt| settings_filter.set(evt.value()),
+                                        }
+                                    }
+                                    div { class: "dx-sheet-list",
+                                        for loc in filtered_locales.iter() {
+                                            {
+                                                let code = loc.code;
+                                                let is_sel = cur_locale.is_some_and(|c| c.code == code);
+                                                rsx! {
+                                                    button {
+                                                        key: "sheet-loc-{code}",
+                                                        r#type: "button",
+                                                        class: if is_sel { "dx-sheet-list-row dx-sheet-list-row--active" } else { "dx-sheet-list-row" },
+                                                        "aria-pressed": if is_sel { "true" } else { "false" },
+                                                        onclick: move |_| {
+                                                            if let Some(cb) = on_locale_change {
+                                                                cb.call(code);
+                                                            }
+                                                            settings_filter.set(String::new());
+                                                            settings_view.set(SettingsView::Main);
+                                                        },
+                                                        span { class: "dx-sheet-list-main",
+                                                            span { class: "dx-sheet-list-title", "{loc.native_label}" }
+                                                            span { class: "dx-sidebar-item-badge", "{loc.label}" }
+                                                            if loc.rtl {
+                                                                span { class: "kit-menu-tag", "RTL" }
+                                                            }
+                                                        }
+                                                        if is_sel {
+                                                            svg {
+                                                                class: "dx-sheet-check",
+                                                                width: "15", height: "15", view_box: "0 0 24 24", fill: "none",
+                                                                stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
+                                                                "aria-hidden": "true",
+                                                                polyline { points: "20 6 9 17 4 12" }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if filtered_locales.is_empty() {
+                                            div { class: "kit-cmd-empty", "No matching languages." }
+                                        }
+                                    }
+                                }
                             } else {
                                 div { class: "dx-sheet-section-label", "Color mode" }
                                 div { class: "dx-sheet-option-grid",
@@ -1248,48 +1423,51 @@ pub fn DocsShell(
                                         }
                                     }
                                 }
-                                if !versions.is_empty() {
-                                    div { class: "dx-sheet-section-label", "Version" }
-                                    div { class: "dx-sheet-option-grid",
-                                        for ver in versions.iter() {
-                                            {
-                                                let vid = ver.id;
-                                                let is_sel = vid == cur_ver_id;
-                                                rsx! {
-                                                    button {
-                                                        key: "sheet-ver-{vid}",
-                                                        r#type: "button",
-                                                        class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
-                                                        onclick: move |_| {
-                                                            if let Some(cb) = on_version_change {
-                                                                cb.call(vid);
-                                                            }
-                                                        },
-                                                        "{ver.label}"
+                                if !versions.is_empty() || !locales.is_empty() {
+                                    div { class: "dx-sheet-section-label", "Documentation" }
+                                    div { class: "dx-sheet-nav-group",
+                                        if !versions.is_empty() {
+                                            button {
+                                                r#type: "button",
+                                                class: "dx-sheet-nav-row",
+                                                "data-testid": "mobile-version-row",
+                                                onclick: move |_| {
+                                                    settings_filter.set(String::new());
+                                                    settings_view.set(SettingsView::Versions);
+                                                },
+                                                span { class: "dx-sheet-nav-label", "Version" }
+                                                span { class: "dx-sheet-nav-value",
+                                                    span { "{cur_ver_label}" }
+                                                    if let Some(tag) = cur_ver_opt.and_then(|v| v.badge) {
+                                                        span { class: "kit-menu-tag", "{tag}" }
+                                                    }
+                                                    svg {
+                                                        width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                        "aria-hidden": "true",
+                                                        polyline { points: "9 18 15 12 9 6" }
                                                     }
                                                 }
                                             }
                                         }
-                                    }
-                                }
-                                if !locales.is_empty() {
-                                    div { class: "dx-sheet-section-label", "Language" }
-                                    div { class: "dx-sheet-option-grid",
-                                        for loc in locales.iter() {
-                                            {
-                                                let code = loc.code;
-                                                let is_sel = cur_locale.is_some_and(|c| c.code == code);
-                                                rsx! {
-                                                    button {
-                                                        key: "sheet-loc-{code}",
-                                                        r#type: "button",
-                                                        class: if is_sel { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
-                                                        onclick: move |_| {
-                                                            if let Some(cb) = on_locale_change {
-                                                                cb.call(code);
-                                                            }
-                                                        },
-                                                        "{loc.native_label}"
+                                        if !locales.is_empty() {
+                                            button {
+                                                r#type: "button",
+                                                class: "dx-sheet-nav-row",
+                                                "data-testid": "mobile-locale-row",
+                                                onclick: move |_| {
+                                                    settings_filter.set(String::new());
+                                                    settings_view.set(SettingsView::Locales);
+                                                },
+                                                span { class: "dx-sheet-nav-label", "Language" }
+                                                span { class: "dx-sheet-nav-value",
+                                                    span { "{cur_locale_native}" }
+                                                    span { class: "dx-sidebar-item-badge", "{cur_locale_label}" }
+                                                    svg {
+                                                        width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                        "aria-hidden": "true",
+                                                        polyline { points: "9 18 15 12 9 6" }
                                                     }
                                                 }
                                             }
@@ -1497,6 +1675,7 @@ pub fn DocsShell(
                     },
                     onclick: move |_| {
                         mobile_sheet.set(MobileSheet::None);
+                        settings_view.set(SettingsView::Main);
                         cmd_open.set(false);
                         on_select.call(home_id);
                     },
@@ -1527,6 +1706,7 @@ pub fn DocsShell(
                     "aria-expanded": if cur_sheet == MobileSheet::Browse { "true" } else { "false" },
                     onclick: move |_| {
                         cmd_open.set(false);
+                        settings_view.set(SettingsView::Main);
                         let next = if cur_sheet == MobileSheet::Browse {
                             MobileSheet::None
                         } else {
@@ -1560,6 +1740,7 @@ pub fn DocsShell(
                     "aria-expanded": if is_cmd { "true" } else { "false" },
                     onclick: move |_| {
                         mobile_sheet.set(MobileSheet::None);
+                        settings_view.set(SettingsView::Main);
                         cmd_query.set(String::new());
                         cmd_selected_idx.set(0);
                         cmd_open.set(!is_cmd);
@@ -1589,6 +1770,8 @@ pub fn DocsShell(
                     "aria-expanded": if cur_sheet == MobileSheet::Theme { "true" } else { "false" },
                     onclick: move |_| {
                         cmd_open.set(false);
+                        settings_view.set(SettingsView::Main);
+                        settings_filter.set(String::new());
                         let next = if cur_sheet == MobileSheet::Theme {
                             MobileSheet::None
                         } else {

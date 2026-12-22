@@ -37,9 +37,27 @@ const LOCALES: &[LocaleOption] = &[
         rtl: true,
     },
     LocaleOption {
+        code: "ar",
+        label: "AR",
+        native_label: "العربية",
+        rtl: true,
+    },
+    LocaleOption {
         code: "es",
         label: "ES",
         native_label: "Español",
+        rtl: false,
+    },
+    LocaleOption {
+        code: "fr",
+        label: "FR",
+        native_label: "Français",
+        rtl: false,
+    },
+    LocaleOption {
+        code: "de",
+        label: "DE",
+        native_label: "Deutsch",
         rtl: false,
     },
 ];
@@ -150,7 +168,7 @@ const SHOWCASE_ITEMS: &[ShowcaseItem] = &[
         id: "i18n-versions",
         title: "Versions & RTL i18n",
         category: "Global",
-        description: "Navbar version switcher, multi-language chrome, and automatic dir=rtl layout.",
+        description: "Navbar version switcher, scalable mobile drill-down pickers, and automatic dir=rtl.",
         badge: Some("RTL"),
     },
     ShowcaseItem {
@@ -198,13 +216,13 @@ const SHELL_PROPS: &[PropRow] = &[
         name: "versions",
         ty: "&'static [VersionOption]",
         default: "&[]",
-        desc: "Interactive multi-version dropdown in navbar & mobile sheet.",
+        desc: "Interactive multi-version dropdown in navbar & scalable drill-down sheet on mobile.",
     },
     PropRow {
         name: "locales",
         ty: "&'static [LocaleOption]",
         default: "&[]",
-        desc: "Interactive language switcher with automatic LTR / RTL direction.",
+        desc: "Interactive language switcher with searchable mobile sub-sheet and automatic LTR/RTL.",
     },
     PropRow {
         name: "labels",
@@ -216,13 +234,13 @@ const SHELL_PROPS: &[PropRow] = &[
         name: "ai_skill_cmd",
         ty: "Option<&'static str>",
         default: "None",
-        desc: "One-click AI skill install command shown in the right rail.",
+        desc: "One-click AI skill install command shown in the right rail & mobile sheet.",
     },
     PropRow {
         name: "llms_txt_url",
         ty: "Option<&'static str>",
         default: "None",
-        desc: "External link to llms.txt rendered in the right rail.",
+        desc: "External link to llms.txt rendered in the right rail & mobile sheet.",
     },
     PropRow {
         name: "nav_groups",
@@ -476,6 +494,25 @@ fn labels_for(locale: &str) -> ShellLabels {
             mobile_search: "تلاش",
             mobile_theme: "تھیم",
         },
+        "ar" => ShellLabels {
+            nav_showcase: "العرض",
+            nav_docs: "التوثيق",
+            nav_api: "الواجهة",
+            search_trigger: "ابحث في التوثيق...",
+            sidebar_filter: "تصفية...",
+            palette_placeholder: "انتقل إلى دليل أو مكون أو API...",
+            palette_empty: "لا توجد نتائج مطابقة.",
+            on_this_page: "في هذه الصفحة",
+            quick_install: "تثبيت سريع",
+            library_snapshot: "ملخص المكتبة",
+            ai_resources: "الذكاء الاصطناعي",
+            previous: "السابق",
+            next: "التالي",
+            mobile_overview: "نظرة عامة",
+            mobile_browse: "تصفح",
+            mobile_search: "بحث",
+            mobile_theme: "المظهر",
+        },
         "es" => ShellLabels {
             nav_showcase: "Vitrina",
             nav_docs: "Guías",
@@ -495,6 +532,44 @@ fn labels_for(locale: &str) -> ShellLabels {
             mobile_search: "Buscar",
             mobile_theme: "Tema",
         },
+        "fr" => ShellLabels {
+            nav_showcase: "Vitrine",
+            nav_docs: "Guides",
+            nav_api: "API",
+            search_trigger: "Rechercher...",
+            sidebar_filter: "Filtrer...",
+            palette_placeholder: "Aller au guide, composant ou API...",
+            palette_empty: "Aucun résultat.",
+            on_this_page: "SUR CETTE PAGE",
+            quick_install: "INSTALLATION",
+            library_snapshot: "APERÇU",
+            ai_resources: "IA & LLM",
+            previous: "Précédent",
+            next: "Suivant",
+            mobile_overview: "Accueil",
+            mobile_browse: "Parcourir",
+            mobile_search: "Chercher",
+            mobile_theme: "Thème",
+        },
+        "de" => ShellLabels {
+            nav_showcase: "Showcase",
+            nav_docs: "Doku",
+            nav_api: "API",
+            search_trigger: "Doku suchen...",
+            sidebar_filter: "Filtern...",
+            palette_placeholder: "Zu Guide, Komponente oder API...",
+            palette_empty: "Keine Treffer.",
+            on_this_page: "AUF DIESER SEITE",
+            quick_install: "SCHNELLSTART",
+            library_snapshot: "ÜBERSICHT",
+            ai_resources: "KI & LLM",
+            previous: "Zurück",
+            next: "Weiter",
+            mobile_overview: "Start",
+            mobile_browse: "Menü",
+            mobile_search: "Suche",
+            mobile_theme: "Design",
+        },
         _ => ShellLabels::default(),
     }
 }
@@ -507,11 +582,29 @@ fn hero_copy_for(locale: &str) -> (&'static str, &'static str, &'static str, &'s
             "تھری کالم Linear شیل، @layer + @scope CSS آئسولیشن، ملٹی ورژن سوئچر، اردو RTL سپورٹ، انٹرایکٹو شوکیس، اور ون کلک AI Skill۔",
             "شروع کریں",
         ),
+        "ar" => (
+            "Dioxus 0.8 · متعدد الإصدارات ودعم RTL",
+            "توثيق احترافي لمشاريع Rust و Dioxus.",
+            "واجهة Linear بثلاثة أعمدة، عزل CSS عبر @layer و @scope، مبدّل إصدارات ولغات قابل للبحث على الجوال، ومعاينات GPUI حية.",
+            "ابدأ الآن",
+        ),
         "es" => (
             "Dioxus 0.8 · Multi-versión, i18n y CSS aislado",
             "Documentación de primer nivel para Rust y Dioxus.",
             "Shell Linear de 3 columnas con aislamiento @layer/@scope, selector de versiones, i18n/RTL, catálogo interactivo y skill AI en un clic.",
             "Empezar",
+        ),
+        "fr" => (
+            "Dioxus 0.8 · Multi-versions, i18n & CSS isolé",
+            "Documentation haut de gamme pour Rust & Dioxus.",
+            "Shell Linear 3 colonnes avec isolation @layer/@scope, sélecteurs mobiles évolutifs, aperçus GPUI et skill IA en un clic.",
+            "Démarrer",
+        ),
+        "de" => (
+            "Dioxus 0.8 · Multi-Version, i18n & isoliertes CSS",
+            "Erstklassige Doku für Rust- & Dioxus-Crates.",
+            "3-Spalten-Linear-Shell mit @layer/@scope CSS-Isolation, skalierbaren Mobile-Sheets, GPUI-Vorschau und 1-Klick-AI-Skill.",
+            "Loslegen",
         ),
         _ => (
             "Dioxus 0.8 · Zero-Conflict CSS · Multi-Version · RTL",
@@ -638,7 +731,7 @@ fn App() -> Element {
                                 p { "Pass your nav_items, optional versions/locales arrays, and ai_skill_cmd for instant 3-column navigation and mobile bottom sheets." }
                             }
                             Step { number: "3", title: "Publish to GitHub Pages",
-                                p { "Push to main — the bundled GitHub Actions workflow verifies all Cargo features, builds WASM via dx bundle --web --release, and deploys SKILL.md, llms.txt, and 404.html to gh-pages." }
+                                p { "Push to main — the bundled GitHub Actions workflow verifies all Cargo features, runs cached Playwright tests, builds WASM via dx bundle --web --release, and deploys to gh-pages." }
                             }
                         }
                     }
@@ -706,16 +799,16 @@ fn App() -> Element {
                     section { id: "versions-i18n", class: "dx-doc-section",
                         DocHeader {
                             eyebrow: "Global Ready",
-                            badge: Some("LTR + RTL"),
+                            badge: Some("6 Locales · RTL"),
                             title: "Multi-Version & Multi-Language Support",
-                            description: "Switch versions (v0.2.0 / v0.1.0) or languages (English, اردو RTL, Español) in the top navbar — or right below — to test live state and direction flipping.",
+                            description: "Switch versions (v0.2.0 / v0.1.0) or 6 languages (English, اردو, العربية, Español, Français, Deutsch). On mobile, Version and Language drill down into dedicated searchable sub-sheets.",
                         }
                         Callout { kind: CalloutKind::Info, title: Some("Active Runtime State"),
                             "Currently viewing version "
                             strong { "{cur_ver}" }
                             " in locale "
                             strong { "{cur_loc}" }
-                            ". Selecting اردو automatically switches the root shell to dir=\"rtl\" and translates all chrome labels."
+                            ". Selecting اردو or العربية automatically switches the root shell to dir=\"rtl\" and translates all chrome labels."
                         }
                         div { class: "preview-btn-row",
                             for ver in VERSIONS.iter() {
@@ -759,7 +852,7 @@ fn App() -> Element {
                             eyebrow: "Design System",
                             badge: Some("4 Accents"),
                             title: "Theming & Tokens",
-                            description: "Switch between Dark and Light modes or toggle the 4 live accent presets in the top bar. Everything updates through CSS custom properties without calling document::eval.",
+                            description: "Switch between Dark and Light modes or toggle the 4 live accent presets in the top bar. Preferences persist automatically via localStorage with zero document::eval.",
                         }
                         div { class: "preview-swatch-grid",
                             div { class: "preview-swatch-card",
@@ -798,7 +891,7 @@ fn App() -> Element {
                             description: "Full-width 3-column layout with a 256px collapsible sidebar (58px icon rail), centered 960px editorial stage, and 244px contextual right rail.",
                         }
                         Callout { kind: CalloutKind::Tip, title: Some("Try keyboard & rail controls"),
-                            "Press ⌘K / Ctrl+K to open the Command Palette, hit Enter to jump to the top match, or collapse the left sidebar into the 58px icon rail."
+                            "Press ⌘K / Ctrl+K to open the Command Palette, use ↑/↓ + Enter to jump, or collapse the left sidebar into the 58px icon rail."
                         }
                     }
                     section { id: "shell-props", class: "dx-doc-section",
@@ -856,7 +949,7 @@ fn App() -> Element {
                             markdown: Some(DOC_PRIMITIVES_MD),
                         }
                         Callout { kind: CalloutKind::Tip, title: Some("Zero JavaScript Glue"),
-                            "All clipboard copy actions use declarative DOM attributes with zero document::eval calls."
+                            "All clipboard copy actions use typed web-sys Clipboard API with automatic textarea fallback and 1.8s auto-reset."
                         }
                         Callout { kind: CalloutKind::Warning, title: Some("Dioxus 0.8 Pin"),
                             "Pin the same Dioxus 0.8-alpha.4 rev across your workspace to avoid duplicate dioxus-core versions."
@@ -907,7 +1000,7 @@ fn App() -> Element {
                         PartsTable {
                             rows: &[
                                 PartRow { name: "⌘K / Ctrl+K", role: "Global", desc: "Toggle the quick-jump Command Palette." },
-                                PartRow { name: "Enter", role: "Palette", desc: "Jump directly to the top matching page." },
+                                PartRow { name: "↑ / ↓ + Enter", role: "Palette", desc: "Navigate and open any matching documentation page." },
                                 PartRow { name: "Escape", role: "Overlay", desc: "Close active modal, dropdown, mobile sheet, or fullscreen preview." },
                             ]
                         }
@@ -944,7 +1037,7 @@ fn App() -> Element {
                             FeatureCard {
                                 eyebrow: "Versions & i18n",
                                 title: "Multi-Version + Native RTL",
-                                description: "Interactive version and language switchers in the navbar and mobile sheet with logical CSS mirroring.",
+                                description: "Desktop dropdowns plus scalable drill-down searchable Version & Language sheets on mobile.",
                                 on_click: move |_| active_page.set("i18n-versions"),
                             }
                             FeatureCard {
