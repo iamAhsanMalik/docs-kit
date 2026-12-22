@@ -3,8 +3,7 @@
 
 use dioxus::prelude::*;
 
-const COPY_JS: &str =
-    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+use crate::browser;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ViewportMode {
@@ -162,10 +161,15 @@ pub fn PreviewWindow(
                         class: if is_copied { "kit-pill-btn kit-copy-btn--copied" } else { "kit-pill-btn" },
                         title: "Copy snippet",
                         "data-copied": if is_copied { "true" } else { "false" },
-                        "data-copy-text": "{code}",
-                        "onclick": COPY_JS,
-                        onclick: move |_| copied.set(true),
-                        if is_copied { "Copied" } else { "Copy" }
+                        onclick: move |_| {
+                            browser::copy_text(code);
+                            copied.set(true);
+                            spawn(async move {
+                                browser::sleep_ms(1800).await;
+                                copied.set(false);
+                            });
+                        },
+                        if is_copied { "Copied ✓" } else { "Copy" }
                     }
                     if let Some(reset_cb) = on_reset {
                         button {

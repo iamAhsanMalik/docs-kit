@@ -1,13 +1,14 @@
 //! Shared Dioxus 0.8 documentation design system (`dx-docs-kit`).
 //!
-//! Bundles `dioxus-ui` stylesheets with a zero-`document::eval` 3-column [`shell::DocsShell`]
-//! (supporting multi-version switching, multi-language / RTL localization, `⌘K` search,
-//! and AI skill / `llms.txt` resources), [`hero::DocsHero`], GPUI [`window::PreviewWindow`]
-//! with responsive viewport simulation, [`showcase::ShowcaseGrid`], and rich documentation
-//! primitives in [`docs`] and [`tables`].
+//! Bundles conflict-free layered `dioxus-ui` stylesheets with a zero-`document::eval`
+//! 3-column [`shell::DocsShell`] (supporting multi-version switching, multi-language / RTL
+//! localization, `⌘K` search with mobile bottom-sheet adaptation, and AI skill / `llms.txt`
+//! resources), [`hero::DocsHero`], GPUI [`window::PreviewWindow`] with responsive viewport
+//! simulation, [`showcase::ShowcaseGrid`], and rich documentation primitives in [`docs`] and [`tables`].
 
 #![warn(missing_docs)]
 
+pub mod browser;
 pub mod docs;
 pub mod hero;
 pub mod shell;

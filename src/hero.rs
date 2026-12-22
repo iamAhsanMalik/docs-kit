@@ -1,9 +1,8 @@
-//! Linear-style hero banner powered directly by `hero.css` and `kit-bridge.css`.
+//! Linear-style hero banner powered directly by `kit-bridge.css`.
 
 use dioxus::prelude::*;
 
-const COPY_JS: &str =
-    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+use crate::browser;
 
 /// Hero header rendered with `.dx-hero-shell` glow, eyebrow badge,
 /// display title, summary, one-click copyable `$` CLI install command,
@@ -51,9 +50,14 @@ pub fn DocsHero(
                     title: if is_copied { "Copied!" } else { "Copy install command" },
                     "aria-label": if is_copied { "Copied install command" } else { "Copy install command" },
                     "data-copied": if is_copied { "true" } else { "false" },
-                    "data-copy-text": "{command}",
-                    "onclick": COPY_JS,
-                    onclick: move |_| copied.set(true),
+                    onclick: move |_| {
+                        browser::copy_text(command);
+                        copied.set(true);
+                        spawn(async move {
+                            browser::sleep_ms(1800).await;
+                            copied.set(false);
+                        });
+                    },
                     if is_copied {
                         svg {
                             width: "13", height: "13", view_box: "0 0 24 24", fill: "none",

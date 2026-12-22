@@ -2,8 +2,7 @@
 
 use dioxus::prelude::*;
 
-const COPY_JS: &str =
-    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+use crate::browser;
 
 /// Row for [`PropsTable`].
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -29,7 +28,7 @@ pub struct PartRow {
     pub desc: &'static str,
 }
 
-/// Framed monospace code snippet card with one-click copy button.
+/// Framed monospace code snippet card with one-click copy button and auto-reset feedback.
 #[component]
 pub fn CodeBlock(
     /// Filename or language label in the card header.
@@ -49,10 +48,15 @@ pub fn CodeBlock(
                     class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
                     title: "Copy code",
                     "data-copied": if is_copied { "true" } else { "false" },
-                    "data-copy-text": "{code}",
-                    "onclick": COPY_JS,
-                    onclick: move |_| copied.set(true),
-                    if is_copied { "Copied" } else { "Copy" }
+                    onclick: move |_| {
+                        browser::copy_text(code);
+                        copied.set(true);
+                        spawn(async move {
+                            browser::sleep_ms(1800).await;
+                            copied.set(false);
+                        });
+                    },
+                    if is_copied { "Copied ✓" } else { "Copy" }
                 }
             }
             pre { class: "kit-code-block",

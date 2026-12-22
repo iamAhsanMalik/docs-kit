@@ -2,8 +2,7 @@
 
 use dioxus::prelude::*;
 
-const COPY_JS: &str =
-    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+use crate::browser;
 
 /// Semantic callout tone for [`Callout`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -137,9 +136,14 @@ pub fn DocHeader(
                         class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
                         title: "Copy page as Markdown for LLMs",
                         "data-copied": if is_copied { "true" } else { "false" },
-                        "data-copy-text": "{md}",
-                        "onclick": COPY_JS,
-                        onclick: move |_| copied.set(true),
+                        onclick: move |_| {
+                            browser::copy_text(md);
+                            copied.set(true);
+                            spawn(async move {
+                                browser::sleep_ms(1800).await;
+                                copied.set(false);
+                            });
+                        },
                         if is_copied {
                             svg {
                                 width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
@@ -167,7 +171,7 @@ pub fn DocHeader(
     }
 }
 
-/// Reusable `$ command` bar with one-click copy to clipboard.
+/// Reusable `$ command` bar with one-click copy to clipboard and auto-reset feedback.
 #[component]
 pub fn CopyCommand(
     /// Shell or CLI command text.
@@ -189,9 +193,14 @@ pub fn CopyCommand(
                 title: if is_copied { "Copied!" } else { "Copy command" },
                 "aria-label": if is_copied { "Copied command" } else { "Copy command" },
                 "data-copied": if is_copied { "true" } else { "false" },
-                "data-copy-text": "{command}",
-                "onclick": COPY_JS,
-                onclick: move |_| copied.set(true),
+                onclick: move |_| {
+                    browser::copy_text(command);
+                    copied.set(true);
+                    spawn(async move {
+                        browser::sleep_ms(1800).await;
+                        copied.set(false);
+                    });
+                },
                 if is_copied {
                     svg {
                         width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
@@ -222,7 +231,7 @@ pub struct CodeTab {
     pub code: &'static str,
 }
 
-/// Multi-tab code switcher with one-click copy button.
+/// Multi-tab code switcher with one-click copy button and auto-reset feedback.
 #[component]
 pub fn CodeTabs(
     /// Ordered tabs to display.
@@ -259,10 +268,17 @@ pub fn CodeTabs(
                     class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
                     title: "Copy code",
                     "data-copied": if is_copied { "true" } else { "false" },
-                    "data-copy-text": "{current_code}",
-                    "onclick": COPY_JS,
-                    onclick: move |_| copied_idx.set(Some(idx)),
-                    if is_copied { "Copied" } else { "Copy" }
+                    onclick: move |_| {
+                        browser::copy_text(current_code);
+                        copied_idx.set(Some(idx));
+                        spawn(async move {
+                            browser::sleep_ms(1800).await;
+                            if *copied_idx.read() == Some(idx) {
+                                copied_idx.set(None);
+                            }
+                        });
+                    },
+                    if is_copied { "Copied ✓" } else { "Copy" }
                 }
             }
             pre { class: "kit-code-block", role: "tabpanel",
