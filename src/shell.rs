@@ -420,6 +420,7 @@ pub fn DocsShell(
     let cur_locale = active_locale
         .and_then(|code| locales.iter().find(|loc| loc.code == code).copied())
         .or_else(|| locales.first().copied());
+    let cur_locale_label = cur_locale.map(|loc| loc.label).unwrap_or("EN");
     let is_rtl = cur_locale.map(|loc| loc.rtl).unwrap_or(false);
     let html_lang = cur_locale.map(|loc| loc.code).unwrap_or("en");
 
@@ -769,7 +770,7 @@ pub fn DocsShell(
                                         line { x1: "3", y1: "12", x2: "21", y2: "12" }
                                         path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
                                     }
-                                    span { "{cur_locale.map(|loc| loc.label).unwrap_or(\"EN\")}" }
+                                    span { "{cur_locale_label}" }
                                 }
                                 if is_loc_open {
                                     div { class: "dx-version-menu kit-locale-menu", role: "menu", "aria-label": "Language",
