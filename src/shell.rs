@@ -3,13 +3,13 @@
 //! - Optional `ShellMode::Landing` full-width marketing layout sharing the exact navbar
 //! - Custom branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`)
 //! - Custom top-bar navigation (`TopNavItem`), dismissible top `Announcement` bar,
-//!   compact per-page topic jump bar with scroll-spy TOC sync, right-rail `RailPromo`,
+//!   compact per-page topic jump bar with scroll-spy, right-rail `RailPromo` sponsor/marketing card,
 //!   `rail_extra`, and `footer` slots
 //! - Searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop & mobile
 //! - `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
 //!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
 //!   58px collapsible icon-rail sidebar
-//! - Zero `document::eval`.
+//! - Strictly zero `document::eval`.
 
 use std::collections::HashSet;
 
@@ -93,6 +93,7 @@ pub struct TopNavItem {
     /// Optional external URL (renders an `<a>` instead of a `<button>`).
     pub href: Option<&'static str>,
     /// Optional list of page IDs that mark this top-bar tab as active.
+    /// When empty, active state matches `active_id == id`.
     pub active_ids: &'static [&'static str],
 }
 
@@ -273,7 +274,7 @@ fn sidebar_item_icon(id: &str) -> Element {
                 rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
                 path { d: "M6 15V9l3 3 3-3v6" }
                 path { d: "M17 9v6" }
-                path { d: "M15 13l2 2 2-2" }
+                polyline { points: "15 13 17 15 19 13" }
             }
         },
         s if s.contains("built") || s.contains("portfolio") || s.contains("eco") => rsx! {
@@ -363,6 +364,69 @@ fn sidebar_item_icon(id: &str) -> Element {
                 line { x1: "3", y1: "9", x2: "21", y2: "9" }
                 line { x1: "3", y1: "15", x2: "21", y2: "15" }
                 line { x1: "9", y1: "9", x2: "9", y2: "21" }
+            }
+        },
+        s if s.contains("area") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                path { d: "M7 15l4-5 4 3 5-6v10H7z" }
+            }
+        },
+        s if s.contains("bar") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                rect { x: "7", y: "10", width: "3", height: "7", rx: "0.5" }
+                rect { x: "12", y: "6", width: "3", height: "11", rx: "0.5" }
+                rect { x: "17", y: "12", width: "3", height: "5", rx: "0.5" }
+            }
+        },
+        s if s.contains("radial") || s.contains("pie") || s.contains("donut") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M21.21 15.89A10 10 0 1 1 8 2.83" }
+                path { d: "M22 12A10 10 0 0 0 12 2v10z" }
+            }
+        },
+        s if s.contains("line") || s.contains("scatter") || s.contains("spark") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M3 3v18h18" }
+                polyline { points: "7 14 11 10 15 13 20 7" }
+            }
+        },
+        s if s.contains("financial") || s.contains("candle") || s.contains("radar") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                line { x1: "9", y1: "4", x2: "9", y2: "8" }
+                rect { x: "7", y: "8", width: "4", height: "7", rx: "1" }
+                line { x1: "9", y1: "15", x2: "9", y2: "20" }
+                line { x1: "17", y1: "3", x2: "17", y2: "6" }
+                rect { x: "15", y: "6", width: "4", height: "8", rx: "1" }
+                line { x1: "17", y1: "14", x2: "17", y2: "19" }
+            }
+        },
+        s if s.contains("world") || s.contains("map") || s.contains("geo") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                circle { cx: "12", cy: "12", r: "9" }
+                line { x1: "3", y1: "12", x2: "21", y2: "12" }
+                path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
+            }
+        },
+        s if s.contains("sync") || s.contains("hook") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }
+                path { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }
             }
         },
         s if s.contains("access") || s.contains("a11y") => rsx! {
@@ -501,9 +565,9 @@ pub fn DocsShell(
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
     let mut active_toc_id = use_signal(|| toc_items.first().map(|t| t.id));
-    let mut last_active_id = use_signal(|| active_id);
+    let mut current_toc = use_signal(|| toc_items);
     let mut scroll_spy = use_signal(|| None::<browser::ScrollSpyGuard>);
-    let mut spy_ready = use_signal(|| false);
+    let mut last_active_id = use_signal(|| active_id);
 
     // Register global window listener for Cmd+K / Ctrl+K and Escape.
     let _global_keys = use_hook(move || {
@@ -538,6 +602,17 @@ pub fn DocsShell(
         })
     });
 
+    // Attach scroll-spy for the active page's headings.
+    use_effect(move || {
+        let entries = *current_toc.read();
+        let ids: Vec<&'static str> = entries.iter().map(|t| t.id).collect();
+        scroll_spy.set(browser::register_scroll_spy(ids, move |id| {
+            if *active_toc_id.peek() != Some(id) {
+                active_toc_id.set(Some(id));
+            }
+        }));
+    });
+
     // Focus search inputs when palette or desktop comboboxes open.
     use_effect(move || {
         if *cmd_open.read() {
@@ -563,19 +638,12 @@ pub fn DocsShell(
         browser::save_accent(*accent.read());
     });
 
-    // Scroll back to top and refresh scroll-spy headings when route changes.
-    let page_changed = *last_active_id.peek() != active_id;
-    if page_changed {
+    // Scroll back to top and reset active topic / scroll-spy on page change.
+    if *last_active_id.peek() != active_id {
         last_active_id.set(active_id);
         active_toc_id.set(toc_items.first().map(|t| t.id));
+        current_toc.set(toc_items);
         browser::scroll_to_top();
-    }
-    if page_changed || !*spy_ready.peek() {
-        spy_ready.set(true);
-        let ids: Vec<&'static str> = toc_items.iter().map(|t| t.id).collect();
-        scroll_spy.set(browser::register_scroll_spy(ids, move |id| {
-            active_toc_id.set(Some(id));
-        }));
     }
 
     let l = labels.unwrap_or_default();
@@ -2136,7 +2204,7 @@ pub fn DocsShell(
                             div { class: "kit-rail-title", "{l.quick_install}" }
                             div { class: "kit-rail-cmd",
                                 span { class: "kit-rail-cmd-prompt", "aria-hidden": "true", "$" }
-                                code { class: "kit-rail-cmd-text", tabindex: "0", "{quick_install}" }
+                                code { class: "kit-rail-cmd-text", "{quick_install}" }
                                 button {
                                     r#type: "button",
                                     class: if install_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
