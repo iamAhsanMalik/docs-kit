@@ -1,83 +1,33 @@
-/* Showcase-specific layout helpers for docs-kit preview */
-
-.preview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 14px;
-}
-
-.preview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: var(--kit-surface-1);
-  border: 1px solid var(--kit-border);
-  box-shadow: var(--kit-specular);
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.preview-card:hover {
-  border-color: var(--kit-border-strong);
-  background: var(--kit-surface-3);
-}
-
-.preview-card-eyebrow {
-  font-family: var(--kit-mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--kit-accent-text);
-}
-
-.preview-card h3 {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 620;
-  color: var(--kit-fg);
-}
-
-.preview-card p {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--kit-muted);
-}
+/* Preview-only demo styles. Deliberately unlayered so they also verify
+   dx-docs-kit's @layer + @scope CSS isolation guarantee. */
 
 .preview-demo-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 16px 12px;
-  text-align: center;
+  gap: 16px;
+  padding: 20px;
 }
 
 .preview-metric-pill {
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
-  padding: 10px 18px;
-  border-radius: 10px;
+  padding: 12px 22px;
+  border-radius: var(--kit-radius-lg, 12px);
   background: var(--kit-surface-1);
   border: 1px solid var(--kit-border);
-  box-shadow: var(--kit-specular);
 }
 
 .preview-metric-value {
   font-family: var(--kit-mono);
-  font-size: 1.6rem;
+  font-size: 1.8rem;
   font-weight: 700;
   color: var(--kit-fg);
-  font-variant-numeric: tabular-nums;
 }
 
 .preview-metric-label {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--kit-muted);
 }
 
@@ -86,14 +36,32 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Keep paired action buttons inside demo rows equal in height & typography */
+.preview-btn-row .kit-pill-btn,
+.preview-btn-row .dx-btn-primary,
+.preview-btn-row .dx-btn-secondary {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 0.84rem;
+  line-height: 1;
+  box-sizing: border-box;
 }
 
 .preview-swatch-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 20px;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .preview-swatch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .preview-swatch-card {
@@ -101,18 +69,18 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--kit-radius-lg, 12px);
   background: var(--kit-surface-1);
   border: 1px solid var(--kit-border);
 }
 
 .preview-swatch-bar {
-  height: 28px;
-  border-radius: 6px;
+  height: 32px;
+  border-radius: var(--kit-radius-sm, 6px);
 }
 
 .preview-swatch-name {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--kit-fg);
 }
@@ -125,47 +93,33 @@
 
 /* Hostile unlayered demo styles to prove @layer + @scope isolation */
 .hostile-demo-card {
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 16px 18px;
-  border-radius: 10px;
-  border: 1px solid #d97706;
-  background: #fffbeb;
-  color: #451a03;
-  text-align: start;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--kit-fg);
 }
 
 .hostile-demo-card h4 {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #78350f;
+  margin: 0 0 10px;
+  font-size: 0.96rem;
 }
 
 .hostile-demo-card ul {
-  list-style: disc;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding-inline-start: 20px;
-  font-size: 0.84rem;
-  line-height: 1.55;
+  list-style-type: disc;
+  font-size: 0.86rem;
+  line-height: 1.65;
 }
 
-.hostile-demo-card .hostile-btn {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid #b45309;
+.hostile-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #d97706;
   background: #f59e0b;
-  color: #ffffff;
-  font-size: 0.8rem;
+  color: #111827;
   font-weight: 600;
+  font-size: 0.84rem;
   cursor: pointer;
-}
-
-@media (max-width: 720px) {
-  .preview-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .preview-swatch-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
