@@ -32,7 +32,7 @@ pub mod prelude {
         BuiltWithGrid, BuiltWithItem, DocsFooter, FooterColumn, FooterLink, LandingHero,
         MetricItem, MetricStrip,
     };
-    pub use crate::markdown::{CodeGroupEntry, DocBlock, DocPage, MarkdownPage};
+    pub use crate::markdown::{DocBlock, DocPage, DocStep, MarkdownPage};
     pub use crate::shell::{
         Announcement, DocsShell, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode,
         SnapshotStat, TocEntry, TopNavItem, VersionOption,
