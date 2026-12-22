@@ -1,0 +1,12 @@
+[package]
+name = "dx-docs-md"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Host-side build-time Markdown/GFM compiler, syntax highlighter, and Rust codegen for dx-docs-kit."
+repository = "https://github.com/iamAhsanMalik/docs-kit"
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[workspace]
