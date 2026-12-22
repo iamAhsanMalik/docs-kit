@@ -320,6 +320,67 @@
     -webkit-user-drag: none;
   }
 
+  /* Slim Dismissible Announcement Bar */
+  .dx-app-shell .kit-announcement {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 6px 40px 6px 16px;
+    background:
+      linear-gradient(90deg, var(--kit-accent-soft), transparent 45%, var(--kit-accent-soft)),
+      var(--kit-surface-1);
+    border-bottom: 1px solid var(--kit-border);
+    font-size: 0.78rem;
+    color: var(--kit-fg-2);
+  }
+
+  .dx-app-shell .kit-announcement-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .dx-app-shell .kit-announcement-text {
+    color: var(--kit-fg-4);
+  }
+
+  .dx-app-shell .kit-announcement-link {
+    color: var(--kit-accent-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .dx-app-shell .kit-announcement-link:hover {
+    color: var(--kit-fg);
+  }
+
+  .dx-app-shell .kit-announcement-close {
+    position: absolute;
+    inset-inline-end: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--kit-muted);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .dx-app-shell .kit-announcement-close:hover {
+    background: var(--kit-surface-4);
+    color: var(--kit-fg);
+  }
+
   /* Top Navbar (54px sticky glass) */
   .dx-app-shell .dx-preview-navbar {
     position: sticky;
@@ -384,6 +445,13 @@
 
   .dx-app-shell .dx-navbar-brand:hover {
     opacity: 0.88;
+  }
+
+  .dx-app-shell .dx-navbar-logo-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
   .dx-app-shell .dx-version-badge {
@@ -681,6 +749,390 @@
     background: var(--kit-surface-4);
     border-color: var(--kit-border-strong);
     color: var(--kit-fg);
+  }
+
+  /* ── Landing / Marketing Canvas Mode ────────────────────────────────────── */
+  .dx-app-shell .kit-landing-main {
+    width: 100%;
+    min-height: calc(100vh - 54px);
+    min-height: calc(100dvh - 54px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dx-app-shell .kit-landing-inner {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px clamp(20px, 4vw, 40px) 64px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .kit-landing-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 48px 36px;
+    border-radius: 18px;
+    border: 1px solid var(--kit-border);
+    background:
+      radial-gradient(720px 300px at 15% -15%, var(--kit-accent-soft), transparent 72%),
+      var(--kit-surface-1);
+    box-shadow: var(--kit-specular), var(--kit-shadow-sm);
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .dx-app-shell .kit-landing-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background-image:
+      linear-gradient(var(--kit-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--kit-border) 1px, transparent 1px);
+    background-size: 36px 36px;
+    opacity: 0.32;
+    mask-image: radial-gradient(ellipse 80% 75% at 85% 15%, #000, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 85% 15%, #000, transparent 78%);
+    pointer-events: none;
+  }
+
+  .dx-app-shell .kit-landing-hero--split {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+  }
+
+  .dx-app-shell .kit-landing-hero-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .kit-landing-title {
+    margin: 0;
+    font-size: clamp(2.1rem, 3.8vw, 3.1rem);
+    line-height: 1.08;
+    font-weight: 740;
+    letter-spacing: -0.035em;
+    color: var(--kit-fg);
+    text-wrap: balance;
+  }
+
+  .dx-app-shell .kit-landing-desc {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--kit-fg-4);
+    text-wrap: pretty;
+  }
+
+  .dx-app-shell .kit-landing-hero-copy .dx-hero-command {
+    margin-bottom: 4px;
+  }
+
+  .dx-app-shell .kit-landing-hero-preview {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Metric Strip */
+  .dx-app-shell .kit-metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--kit-border);
+    border-radius: 13px;
+    background: var(--kit-surface-1);
+    box-shadow: var(--kit-specular);
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+
+  .dx-app-shell .kit-metric-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 18px 20px;
+    border-inline-end: 1px solid var(--kit-border);
+  }
+
+  .dx-app-shell .kit-metric-cell:last-child {
+    border-inline-end: 0;
+  }
+
+  .dx-app-shell .kit-metric-val {
+    font-family: var(--kit-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--kit-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dx-app-shell .kit-metric-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--kit-fg-2);
+  }
+
+  .dx-app-shell .kit-metric-detail {
+    font-size: 0.74rem;
+    color: var(--kit-muted);
+  }
+
+  /* Built With / Portfolio Grid */
+  .dx-app-shell .kit-built-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .dx-app-shell .kit-built-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .dx-app-shell .kit-built-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 13px;
+    border: 1px solid var(--kit-border);
+    background: var(--kit-surface-1);
+    box-shadow: var(--kit-specular);
+    overflow: hidden;
+    transition: border-color 150ms ease, transform 150ms ease;
+  }
+
+  .dx-app-shell .kit-built-card:hover {
+    border-color: var(--kit-accent);
+    transform: translateY(-2px);
+  }
+
+  .dx-app-shell .kit-built-card-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 76px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--kit-border);
+    background-color: var(--kit-bg);
+    background-image:
+      radial-gradient(220px 100px at 15% 0%, var(--kit-accent-soft), transparent 72%),
+      radial-gradient(var(--kit-grid-dot) 1px, transparent 1px);
+    background-size: 100% 100%, 14px 14px;
+  }
+
+  .dx-app-shell .kit-built-card-mark {
+    font-family: var(--kit-mono);
+    font-size: 0.86rem;
+    font-weight: 650;
+    color: var(--kit-fg);
+    letter-spacing: -0.02em;
+  }
+
+  .dx-app-shell .kit-built-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 16px;
+  }
+
+  .dx-app-shell .kit-built-card-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .dx-app-shell .kit-built-link {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6.5px;
+    border: 1px solid var(--kit-border);
+    background: var(--kit-surface-2);
+    color: var(--kit-fg-4);
+    font-family: var(--kit-mono);
+    font-size: 0.72rem;
+    font-weight: 550;
+    transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+  }
+
+  .dx-app-shell .kit-built-link:hover {
+    border-color: var(--kit-border-strong);
+    color: var(--kit-fg);
+  }
+
+  .dx-app-shell .kit-built-link--primary {
+    border-color: transparent;
+    background: var(--kit-accent-soft);
+    color: var(--kit-accent-text);
+  }
+
+  .dx-app-shell .kit-built-link--primary:hover {
+    background: var(--kit-accent);
+    color: var(--kit-accent-fg);
+  }
+
+  /* Right-Rail Sponsor / Marketing Promo Card */
+  .dx-app-shell .kit-rail-promo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--kit-border);
+    background:
+      radial-gradient(240px 120px at 0% 0%, var(--kit-accent-soft), transparent 75%),
+      var(--kit-surface-1);
+    box-shadow: var(--kit-specular);
+    text-align: start;
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+
+  .dx-app-shell .kit-rail-promo:hover {
+    border-color: var(--kit-accent);
+    transform: translateY(-1px);
+  }
+
+  .dx-app-shell .kit-rail-promo-title {
+    font-size: 0.82rem;
+    font-weight: 640;
+    color: var(--kit-fg);
+    line-height: 1.3;
+  }
+
+  .dx-app-shell .kit-rail-promo-desc {
+    font-size: 0.75rem;
+    line-height: 1.48;
+    color: var(--kit-muted);
+  }
+
+  .dx-app-shell .kit-rail-promo-cta {
+    margin-top: 4px;
+    font-family: var(--kit-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--kit-accent-text);
+  }
+
+  /* Multi-Column Footer */
+  .dx-app-shell .kit-footer {
+    width: 100%;
+    border-top: 1px solid var(--kit-border);
+    margin-top: 56px;
+    background: var(--kit-bg);
+  }
+
+  .dx-app-shell .kit-landing-main .kit-footer {
+    margin-top: 0;
+  }
+
+  .dx-app-shell .kit-footer-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 36px clamp(20px, 4vw, 40px) 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.65fr);
+    gap: 36px;
+  }
+
+  .dx-app-shell .kit-main-inner .kit-footer-inner {
+    padding-inline: 0;
+  }
+
+  .dx-app-shell .kit-footer-brand-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dx-app-shell .kit-footer-brand-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dx-app-shell .kit-footer-brand-name {
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--kit-fg);
+    letter-spacing: -0.02em;
+  }
+
+  .dx-app-shell .kit-footer-tagline {
+    margin: 0;
+    max-width: 34ch;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--kit-muted);
+  }
+
+  .dx-app-shell .kit-footer-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .dx-app-shell .kit-footer-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dx-app-shell .kit-footer-col-title {
+    margin: 0;
+    font-family: var(--kit-mono);
+    font-size: 0.69rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kit-fg-2);
+  }
+
+  .dx-app-shell .kit-footer-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dx-app-shell .kit-footer-link {
+    font-size: 0.83rem;
+    color: var(--kit-muted);
+    text-align: start;
+    transition: color 120ms ease;
+  }
+
+  .dx-app-shell .kit-footer-link:hover {
+    color: var(--kit-fg);
+  }
+
+  .dx-app-shell .kit-footer-bottom {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px clamp(20px, 4vw, 40px) 28px;
+    border-top: 1px solid var(--kit-border);
+  }
+
+  .dx-app-shell .kit-main-inner .kit-footer-bottom {
+    padding-inline: 0;
+  }
+
+  .dx-app-shell .kit-footer-copy {
+    font-family: var(--kit-mono);
+    font-size: 0.74rem;
+    color: var(--kit-muted);
   }
 
   /* 3-Column Docs Shell & Refined Sidebar Tree */
@@ -2708,8 +3160,27 @@
     .dx-app-shell .kit-mobile-toc {
       display: block;
     }
-    .dx-app-shell .kit-showcase-grid {
+    .dx-app-shell .kit-showcase-grid,
+    .dx-app-shell .kit-built-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 960px) {
+    .dx-app-shell .kit-landing-hero--split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dx-app-shell .kit-metrics-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dx-app-shell .kit-metric-cell:nth-child(2n) {
+      border-inline-end: 0;
+    }
+    .dx-app-shell .kit-metric-cell:nth-child(-n+2) {
+      border-bottom: 1px solid var(--kit-border);
+    }
+    .dx-app-shell .kit-footer-inner {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -2736,6 +3207,16 @@
     .dx-app-shell .dx-docs-content {
       padding: 20px 14px 96px;
     }
+    .dx-app-shell .kit-landing-inner {
+      padding: 20px 14px 48px;
+    }
+    .dx-app-shell .kit-landing-main {
+      padding-bottom: 72px;
+    }
+    .dx-app-shell .kit-landing-hero {
+      padding: 24px 18px;
+      border-radius: 14px;
+    }
     .dx-app-shell .dx-hero-shell {
       padding: 22px 18px;
       border-radius: 13px;
@@ -2753,7 +3234,9 @@
     }
     .dx-app-shell .dx-component-pager,
     .dx-app-shell .kit-card-grid,
-    .dx-app-shell .kit-showcase-grid {
+    .dx-app-shell .kit-showcase-grid,
+    .dx-app-shell .kit-built-grid,
+    .dx-app-shell .kit-footer-cols {
       grid-template-columns: minmax(0, 1fr);
     }
     /* Transform Command Palette into a native mobile bottom sheet */

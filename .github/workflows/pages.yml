@@ -3,13 +3,15 @@ name: Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -81,13 +83,14 @@ jobs:
         if: steps.cache-pw-browser.outputs.cache-hit != 'true'
         working-directory: playwright
         run: npx playwright install chromium --with-deps
-      - name: Run fast Playwright E2E, Mobile, Isolation & WCAG 2.1 AA suite
+      - name: Run fast Playwright E2E, Landing, Mobile, Isolation & WCAG 2.1 AA suite
         working-directory: playwright
         env:
           BASE_PATH: ${{ github.event.repository.name }}
         run: npm test
 
       - name: Publish to gh-pages branch
+        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
