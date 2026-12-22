@@ -1,6 +1,6 @@
 //! Typed browser utilities for clipboard copy, global keyboard shortcuts,
-//! theme/accent persistence, focus management, scroll restoration, and async UI timers —
-//! strictly zero `document::eval`.
+//! scroll-spy heading tracking, theme/accent persistence, focus management,
+//! scroll restoration, and async UI timers — strictly zero `document::eval`.
 
 use crate::theme::{AccentTheme, ColorTheme};
 
@@ -83,6 +83,85 @@ pub fn register_global_shortcuts(
 pub fn register_global_shortcuts(
     _on_shortcut: impl FnMut(GlobalShortcut) + 'static,
 ) -> Option<GlobalKeyGuard> {
+    None
+}
+
+#[cfg(target_arch = "wasm32")]
+struct ScrollSpyGuardInner {
+    window: web_sys::Window,
+    closure: wasm_bindgen::closure::Closure<dyn FnMut()>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for ScrollSpyGuardInner {
+    fn drop(&mut self) {
+        use wasm_bindgen::JsCast;
+        let _ = self.window.remove_event_listener_with_callback(
+            "scroll",
+            self.closure.as_ref().unchecked_ref(),
+        );
+    }
+}
+
+/// Cloneable RAII guard that removes the `window` scroll-spy listener on drop.
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone)]
+pub struct ScrollSpyGuard(#[allow(dead_code)] std::rc::Rc<ScrollSpyGuardInner>);
+
+/// No-op scroll-spy guard on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct ScrollSpyGuard;
+
+/// Tracks which section heading `id` is currently near the top of the viewport
+/// and invokes `on_active` as the user scrolls.
+#[cfg(target_arch = "wasm32")]
+pub fn register_scroll_spy(
+    heading_ids: Vec<&'static str>,
+    mut on_active: impl FnMut(&'static str) + 'static,
+) -> Option<ScrollSpyGuard> {
+    use wasm_bindgen::{closure::Closure, JsCast};
+
+    if heading_ids.is_empty() {
+        return None;
+    }
+
+    let window = web_sys::window()?;
+    let win_for_cb = window.clone();
+    let closure = Closure::<dyn FnMut()>::new(move || {
+        let Some(doc) = win_for_cb.document() else {
+            return;
+        };
+        // Pick the last heading that has scrolled past the sticky navbar offset (112px).
+        let mut active = heading_ids[0];
+        for &id in &heading_ids {
+            if let Some(el) = doc.get_element_by_id(id) {
+                let top = el.get_bounding_client_rect().top();
+                if top <= 112.0 {
+                    active = id;
+                }
+            }
+        }
+        on_active(active);
+    });
+
+    let _ = window.add_event_listener_with_callback(
+        "scroll",
+        closure.as_ref().unchecked_ref(),
+    );
+
+    Some(ScrollSpyGuard(std::rc::Rc::new(ScrollSpyGuardInner {
+        window,
+        closure,
+    })))
+}
+
+/// No-op scroll-spy registration on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn register_scroll_spy(
+    _heading_ids: Vec<&'static str>,
+    _on_active: impl FnMut(&'static str) + 'static,
+) -> Option<ScrollSpyGuard> {
     None
 }
 

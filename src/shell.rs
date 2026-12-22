@@ -3,7 +3,7 @@
 //! - Optional `ShellMode::Landing` full-width marketing layout sharing the exact navbar
 //! - Custom branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`)
 //! - Custom top-bar navigation (`TopNavItem`), dismissible top `Announcement` bar,
-//!   compact per-page topic jump bar, right-rail `RailPromo` sponsor/marketing card,
+//!   compact per-page topic jump bar with scroll-spy, right-rail `RailPromo` sponsor/marketing card,
 //!   `rail_extra`, and `footer` slots
 //! - Searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop & mobile
 //! - `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
@@ -265,6 +265,16 @@ fn sidebar_item_icon(id: &str) -> Element {
                 circle { cx: "8.5", cy: "7.5", r: "0.5", fill: "currentColor" }
                 circle { cx: "6.5", cy: "12.5", r: "0.5", fill: "currentColor" }
                 path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
+            }
+        },
+        s if s.contains("markdown") || s.contains("prose") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
+                path { d: "M6 15V9l3 3 3-3v6" }
+                path { d: "M17 9v6" }
+                polyline { points: "15 13 17 15 19 13" }
             }
         },
         s if s.contains("built") || s.contains("portfolio") || s.contains("eco") => rsx! {
@@ -555,6 +565,8 @@ pub fn DocsShell(
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
     let mut active_toc_id = use_signal(|| toc_items.first().map(|t| t.id));
+    let mut current_toc = use_signal(|| toc_items);
+    let mut scroll_spy = use_signal(|| None::<browser::ScrollSpyGuard>);
     let mut last_active_id = use_signal(|| active_id);
 
     // Register global window listener for Cmd+K / Ctrl+K and Escape.
@@ -590,6 +602,17 @@ pub fn DocsShell(
         })
     });
 
+    // Attach scroll-spy for the active page's headings.
+    use_effect(move || {
+        let entries = *current_toc.read();
+        let ids: Vec<&'static str> = entries.iter().map(|t| t.id).collect();
+        scroll_spy.set(browser::register_scroll_spy(ids, move |id| {
+            if *active_toc_id.peek() != Some(id) {
+                active_toc_id.set(Some(id));
+            }
+        }));
+    });
+
     // Focus search inputs when palette or desktop comboboxes open.
     use_effect(move || {
         if *cmd_open.read() {
@@ -615,10 +638,11 @@ pub fn DocsShell(
         browser::save_accent(*accent.read());
     });
 
-    // Scroll back to top and reset active topic on page change.
+    // Scroll back to top and reset active topic / scroll-spy on page change.
     if *last_active_id.peek() != active_id {
         last_active_id.set(active_id);
         active_toc_id.set(toc_items.first().map(|t| t.id));
+        current_toc.set(toc_items);
         browser::scroll_to_top();
     }
 
