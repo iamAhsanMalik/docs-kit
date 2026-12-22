@@ -1,6 +1,6 @@
 # dx-docs-kit
 
-> Shared Dioxus 0.8 documentation design system based on `dioxus-ui` — 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL i18n, interactive `ShowcaseGrid`, GPUI `PreviewWindow` with Desktop/Tablet/Mobile viewport simulation, rich documentation primitives (`DocHeader`, `Callout`, `Steps`, `CodeTabs`, `CopyCommand`, `PropsTable`, `PartsTable`), and zero `document::eval`.
+> Conflict-free Dioxus 0.8 documentation design system based on `dioxus-ui` — `@layer dx-kit.*` & `@scope` demo isolation, 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL i18n, interactive `ShowcaseGrid`, GPUI `PreviewWindow` (with Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), rich documentation primitives, and zero `document::eval`.
 
 ## Links
 - Live Site: https://iamahsanmalik.github.io/docs-kit/
@@ -12,10 +12,15 @@
 curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md
 ```
 
+## Cargo Features
+- `default = ["dioxus-ui-theme"]`
+- `tailwind` (opt-in)
+- `legacy-css` (opt-in)
+
 ## Public API (`dx_docs_kit::prelude`)
 - `DocsShell`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
 - `DocsHero`
-- `PreviewWindow` (DEMO/CODE tabs, Desktop/Tablet/Mobile viewport switcher, Copy, Reset, Fullscreen/Esc)
+- `PreviewWindow` (`viewport_controls`, `iframe_src`, `iframe_height`, `on_reset`, `data-dx-demo-boundary`)
 - `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`
 - `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`
 - `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`

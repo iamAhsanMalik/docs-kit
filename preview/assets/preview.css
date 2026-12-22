@@ -123,20 +123,42 @@
   color: var(--kit-muted);
 }
 
-.preview-callout {
-  padding: 14px 16px;
+/* Hostile unlayered demo styles to prove @layer + @scope isolation */
+.hostile-demo-card {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 16px 18px;
   border-radius: 10px;
-  border: 1px solid var(--kit-border);
-  border-left: 3px solid var(--kit-accent);
-  background: var(--kit-surface-1);
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--kit-fg-4);
-  margin: 16px 0;
+  border: 1px solid #d97706;
+  background: #fffbeb;
+  color: #451a03;
+  text-align: start;
 }
 
-.preview-callout strong {
-  color: var(--kit-fg);
+.hostile-demo-card h4 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #78350f;
+}
+
+.hostile-demo-card ul {
+  list-style: disc;
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.hostile-demo-card .hostile-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #b45309;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 @media (max-width: 720px) {

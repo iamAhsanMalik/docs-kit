@@ -57,6 +57,12 @@ const NAV_ITEMS: &[NavEntry] = &[
         badge: Some("AI"),
     },
     NavEntry {
+        id: "css-isolation",
+        label: "CSS Isolation",
+        group: "Capabilities",
+        badge: Some("0-Conflict"),
+    },
+    NavEntry {
         id: "showcase",
         label: "Showcase Catalog",
         group: "Capabilities",
@@ -120,8 +126,15 @@ const SHOWCASE_ITEMS: &[ShowcaseItem] = &[
         id: "preview-window",
         title: "PreviewWindow",
         category: "Preview",
-        description: "GPUI frame with DEMO/CODE tabs, Desktop/Tablet/Mobile viewports, Copy & Fullscreen.",
+        description: "GPUI frame with DEMO/CODE tabs, Desktop/Tablet/Mobile viewports, Copy & iframe sandbox.",
         badge: Some("GPUI"),
+    },
+    ShowcaseItem {
+        id: "css-isolation",
+        title: "Zero-Conflict CSS",
+        category: "Preview",
+        description: "@layer dx-kit.*, @scope donut boundary, opt-in Cargo features, and iframe mode.",
+        badge: Some("@scope"),
     },
     ShowcaseItem {
         id: "doc-primitives",
@@ -129,13 +142,6 @@ const SHOWCASE_ITEMS: &[ShowcaseItem] = &[
         category: "Docs",
         description: "Semantic callouts, vertical steppers, CodeTabs, and Copy-Markdown DocHeader.",
         badge: Some("New"),
-    },
-    ShowcaseItem {
-        id: "api-tables",
-        title: "PropsTable & CodeBlock",
-        category: "Docs",
-        description: "Scrollable API reference tables and copyable monospace code cards.",
-        badge: None,
     },
     ShowcaseItem {
         id: "i18n-versions",
@@ -159,12 +165,12 @@ const SNAPSHOT_STATS: &[SnapshotStat] = &[
         value: "0.8",
     },
     SnapshotStat {
-        label: "document::eval",
-        value: "0",
+        label: "CSS Layers",
+        value: "@layer + @scope",
     },
     SnapshotStat {
-        label: "Locales / RTL",
-        value: "Built-in",
+        label: "document::eval",
+        value: "0",
     },
     SnapshotStat {
         label: "WCAG",
@@ -261,6 +267,18 @@ const WINDOW_PROPS: &[PropRow] = &[
         desc: "Toggle Desktop (100%), Tablet (720px), and Mobile (390px) stage presets.",
     },
     PropRow {
+        name: "iframe_src",
+        ty: "Option<&'static str>",
+        default: "None",
+        desc: "Render an external or routed demo inside a fully isolated <iframe>.",
+    },
+    PropRow {
+        name: "iframe_height",
+        ty: "&'static str",
+        default: "\"360px\"",
+        desc: "CSS height for the sandboxed iframe when `iframe_src` is set.",
+    },
+    PropRow {
         name: "on_reset",
         ty: "Option<EventHandler<()>>",
         default: "None",
@@ -269,8 +287,31 @@ const WINDOW_PROPS: &[PropRow] = &[
     PropRow {
         name: "children",
         ty: "Element",
-        default: "—",
-        desc: "Interactive live preview rendered inside the DEMO tab.",
+        default: "empty",
+        desc: "Interactive live preview rendered inside the @scope-isolated DEMO stage.",
+    },
+];
+
+const ISOLATION_LAYERS: &[PartRow] = &[
+    PartRow {
+        name: "@layer dx-kit.*",
+        role: "Cascade Layer",
+        desc: "All kit styles live inside dx-kit.reset / tokens / shell so unlayered demo CSS always wins.",
+    },
+    PartRow {
+        name: "@scope ... to ([data-dx-demo-boundary])",
+        role: "Donut Scope",
+        desc: "Element resets (button, ul, ol, a) stop hard at PreviewWindow's demo boundary.",
+    },
+    PartRow {
+        name: "default-features = false",
+        role: "Cargo Features",
+        desc: "Opt out of dioxus-ui-theme or opt into tailwind / legacy-css with zero stylesheet collisions.",
+    },
+    PartRow {
+        name: "iframe_src",
+        role: "Hard Sandbox",
+        desc: "Optional iframe mode in PreviewWindow for full-page demos with custom global CSS.",
     },
 ];
 
@@ -328,6 +369,10 @@ const SETUP_TABS: &[CodeTab] = &[
     CodeTab {
         label: "Cargo.toml",
         code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\" }",
+    },
+    CodeTab {
+        label: "Minimal (No Theme)",
+        code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\", default-features = false }",
     },
     CodeTab {
         label: "Dioxus.toml",
@@ -389,9 +434,22 @@ PreviewWindow {
     }
 }"#;
 
+const ISOLATION_DEMO_CODE: &str = r#"PreviewWindow {
+    title: "unlayered-demo.rs",
+    code: ISOLATION_DEMO_CODE,
+    div { class: "hostile-demo-card",
+        h4 { "Unlayered Consumer Demo" }
+        ul {
+            li { "Native disc bullets stay intact (donut @scope)" }
+            li { "Custom button styles beat @layer dx-kit.*" }
+        }
+        button { class: "hostile-btn", "Demo Button" }
+    }
+}"#;
+
 const DOC_PRIMITIVES_MD: &str = r#"# Documentation Primitives
 
-`dx-docs-kit` ships `DocHeader`, `Callout`, `Steps`, `Step`, `CodeTabs`, `CopyCommand`, `CardGrid`, and `FeatureCard` out of the box with zero `document::eval`.
+`dx-docs-kit` ships `DocHeader`, `Callout`, `Steps`, `Step`, `CodeTabs`, `CopyCommand`, `CardGrid`, and `FeatureCard` out of the box with zero `document::eval` and conflict-free `@layer dx-kit.*` + `@scope` CSS isolation.
 "#;
 
 fn labels_for(locale: &str) -> ShellLabels {
@@ -441,21 +499,21 @@ fn labels_for(locale: &str) -> ShellLabels {
 fn hero_copy_for(locale: &str) -> (&'static str, &'static str, &'static str, &'static str) {
     match locale {
         "ur" => (
-            "Dioxus 0.8 · ملٹی ورژن اور RTL سپورٹ",
+            "Dioxus 0.8 · ملٹی ورژن، RTL اور زیرو CSS ٹکراؤ",
             "رسٹ اور Dioxus کے لیے بہترین دستاویزات۔",
-            "تھری کالم Linear شیل، ملٹی ورژن سوئچر، اردو/عربی RTL سپورٹ، انٹرایکٹو شوکیس، اور ون کلک AI Skill۔",
+            "تھری کالم Linear شیل، @layer + @scope CSS آئسولیشن، ملٹی ورژن سوئچر، اردو RTL سپورٹ، انٹرایکٹو شوکیس، اور ون کلک AI Skill۔",
             "شروع کریں",
         ),
         "es" => (
-            "Dioxus 0.8 · Multi-versión e i18n",
+            "Dioxus 0.8 · Multi-versión, i18n y CSS aislado",
             "Documentación de primer nivel para Rust y Dioxus.",
-            "Shell Linear de 3 columnas con selector de versiones, i18n/RTL, catálogo interactivo, PreviewWindow GPUI y skill AI en un clic.",
+            "Shell Linear de 3 columnas con aislamiento @layer/@scope, selector de versiones, i18n/RTL, catálogo interactivo y skill AI en un clic.",
             "Empezar",
         ),
         _ => (
-            "Dioxus 0.8 · Multi-Version · i18n / RTL · AI-Ready",
+            "Dioxus 0.8 · Zero-Conflict CSS · Multi-Version · RTL",
             "Top-notch docs for Rust & Dioxus crates.",
-            "A drop-in Linear & Vercel Geist documentation engine with multi-version switching, LTR/RTL locales, filterable showcase catalog, GPUI viewport previews, and one-click AI skill adoption.",
+            "A conflict-free Linear & Vercel Geist documentation engine with @layer/@scope demo isolation, multi-version switching, LTR/RTL locales, showcase catalog, GPUI viewport previews, and one-click AI skill adoption.",
             "One-Click Setup",
         ),
     }
@@ -472,6 +530,11 @@ fn toc_for(page: &str) -> &'static [TocEntry] {
             TocEntry { id: "one-click-setup", label: "One-Click Setup" },
             TocEntry { id: "step-by-step", label: "3-Step Adoption" },
             TocEntry { id: "minimal-app", label: "Full Shell Example" },
+        ],
+        "css-isolation" => &[
+            TocEntry { id: "isolation-overview", label: "Isolation Architecture" },
+            TocEntry { id: "isolation-proof", label: "Live Hostile Demo" },
+            TocEntry { id: "isolation-layers", label: "Guarantees & Features" },
         ],
         "showcase" => &[
             TocEntry { id: "showcase-catalog", label: "Interactive Catalog" },
@@ -517,6 +580,7 @@ fn App() -> Element {
     let mut active_version = use_signal(|| "v0.2");
     let mut active_locale = use_signal(|| "en");
     let mut counter = use_signal(|| 3_i32);
+    let mut demo_clicks = use_signal(|| 0_u32);
 
     let current = *active_page.read();
     let cur_ver = *active_version.read();
@@ -571,13 +635,53 @@ fn App() -> Element {
                                 p { "Pass your nav_items, optional versions/locales arrays, and ai_skill_cmd for instant 3-column navigation and mobile bottom sheets." }
                             }
                             Step { number: "3", title: "Publish to GitHub Pages",
-                                p { "Push to main — the bundled GitHub Actions workflow builds WASM via dx bundle --web --release and deploys SKILL.md, llms.txt, and 404.html to gh-pages." }
+                                p { "Push to main — the bundled GitHub Actions workflow verifies all Cargo features, builds WASM via dx bundle --web --release, and deploys SKILL.md, llms.txt, and 404.html to gh-pages." }
                             }
                         }
                     }
                     section { id: "minimal-app", class: "dx-doc-section",
                         h2 { "Full Shell Example" }
                         CodeBlock { title: "preview/src/main.rs", code: QUICKSTART_RS }
+                    }
+                },
+                "css-isolation" => rsx! {
+                    section { id: "isolation-overview", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Architecture",
+                            badge: Some("@layer + @scope"),
+                            title: "Zero-Conflict CSS Isolation",
+                            description: "Your component demos never fight the documentation shell. dx-docs-kit wraps every stylesheet rule in @layer dx-kit.*, stops element resets at [data-dx-demo-boundary] via @scope, and gates Tailwind/legacy CSS behind opt-in Cargo features.",
+                        }
+                        Callout { kind: CalloutKind::Tip, title: Some("Unlayered Demo CSS Always Wins"),
+                            "Per the CSS Cascade specification, any unlayered stylesheet in your demo automatically overrides @layer dx-kit.* — regardless of selector specificity."
+                        }
+                    }
+                    section { id: "isolation-proof", class: "dx-doc-section",
+                        h2 { "Live Hostile Demo Proof" }
+                        p { "The card below uses unlayered demo styles with native list bullets and custom amber buttons inside PreviewWindow. None of dx-docs-kit's resets bleed in." }
+                        PreviewWindow {
+                            title: "unlayered-demo.rs",
+                            code: ISOLATION_DEMO_CODE,
+                            on_reset: move |_| demo_clicks.set(0),
+                            div { class: "hostile-demo-card",
+                                h4 { "Unlayered Consumer Demo" }
+                                ul {
+                                    li { "Native disc bullets stay intact inside [data-dx-demo-boundary]." }
+                                    li { "Custom button border, fill, and padding beat @layer dx-kit.reset." }
+                                    li { "Need total document isolation? Pass iframe_src to PreviewWindow." }
+                                }
+                                button {
+                                    r#type: "button",
+                                    class: "hostile-btn",
+                                    onclick: move |_| demo_clicks += 1,
+                                    "Demo Clicks: {demo_clicks}"
+                                }
+                            }
+                        }
+                    }
+                    section { id: "isolation-layers", class: "dx-doc-section",
+                        h2 { "Isolation Guarantees" }
+                        PartsTable { rows: ISOLATION_LAYERS }
                     }
                 },
                 "showcase" => rsx! {
@@ -705,7 +809,7 @@ fn App() -> Element {
                             eyebrow: "Component",
                             badge: Some("GPUI"),
                             title: "PreviewWindow",
-                            description: "GPUI-inspired preview chrome with segmented DEMO / CODE tabs, Desktop / Tablet / Mobile viewport simulation, one-click Copy, Reset, and Escape-to-exit fullscreen zoom.",
+                            description: "GPUI-inspired preview chrome with segmented DEMO / CODE tabs, Desktop / Tablet / Mobile viewport simulation, @scope CSS isolation, optional iframe_src sandbox, Copy, Reset, and Escape fullscreen zoom.",
                         }
                         PreviewWindow {
                             title: "counter-preview.rs",
@@ -814,14 +918,20 @@ fn App() -> Element {
                         command: AI_SKILL_CMD,
                         primary_label: hero_cta,
                         on_primary: move |_| active_page.set("installation"),
-                        secondary_label: Some("Explore Showcase"),
-                        on_secondary: move |_| active_page.set("showcase"),
+                        secondary_label: Some("Zero-Conflict CSS"),
+                        on_secondary: move |_| active_page.set("css-isolation"),
                     }
 
                     section { id: "architecture", class: "dx-doc-section",
                         h2 { "Everything a Modern Docs Site Needs" }
-                        p { "Drop a single crate into your Dioxus 0.8 workspace to get multi-version docs, LTR/RTL localization, interactive showcase grids, GPUI previews, and one-click AI skill distribution." }
+                        p { "Drop a single crate into your Dioxus 0.8 workspace to get conflict-free CSS isolation, multi-version docs, LTR/RTL localization, interactive showcase grids, GPUI previews, and one-click AI skill distribution." }
                         CardGrid {
+                            FeatureCard {
+                                eyebrow: "Zero-Conflict CSS",
+                                title: "@layer + @scope Demo Isolation",
+                                description: "All shell CSS lives in @layer dx-kit.* and resets stop at [data-dx-demo-boundary] so existing demos never break.",
+                                on_click: move |_| active_page.set("css-isolation"),
+                            }
                             FeatureCard {
                                 eyebrow: "One-Click AI Skill",
                                 title: "SKILL.md & llms.txt Built-In",
@@ -835,15 +945,9 @@ fn App() -> Element {
                                 on_click: move |_| active_page.set("i18n-versions"),
                             }
                             FeatureCard {
-                                eyebrow: "Showcase",
-                                title: "Filterable ShowcaseGrid",
-                                description: "Category tabs, live search, and dot-matrix preview cards modeled on dioxus-ui's catalog.",
-                                on_click: move |_| active_page.set("showcase"),
-                            }
-                            FeatureCard {
-                                eyebrow: "Preview",
-                                title: "GPUI PreviewWindow",
-                                description: "Desktop / Tablet / Mobile viewport simulation, DEMO / CODE tabs, Copy, Reset, and Escape fullscreen.",
+                                eyebrow: "Preview & Showcase",
+                                title: "GPUI PreviewWindow + Catalog",
+                                description: "Desktop / Tablet / Mobile viewport simulation, optional iframe_src sandbox, filterable ShowcaseGrid, and Copy/Reset.",
                                 on_click: move |_| active_page.set("preview-window"),
                             }
                         }
