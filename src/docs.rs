@@ -186,7 +186,7 @@ pub fn CopyCommand(
     rsx! {
         div { class: "kit-command-bar",
             span { class: "dx-hero-prompt", "aria-hidden": "true", "{prompt}" }
-            code { class: "kit-command-code", "{command}" }
+            code { class: "kit-command-code", tabindex: "0", "{command}" }
             button {
                 r#type: "button",
                 class: if is_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
@@ -281,7 +281,7 @@ pub fn CodeTabs(
                     if is_copied { "Copied ✓" } else { "Copy" }
                 }
             }
-            pre { class: "kit-code-block", role: "tabpanel",
+            pre { class: "kit-code-block", role: "tabpanel", tabindex: "0",
                 code { "{current_code}" }
             }
         }

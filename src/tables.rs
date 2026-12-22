@@ -59,7 +59,7 @@ pub fn CodeBlock(
                     if is_copied { "Copied ✓" } else { "Copy" }
                 }
             }
-            pre { class: "kit-code-block",
+            pre { class: "kit-code-block", tabindex: "0",
                 code { "{code}" }
             }
         }

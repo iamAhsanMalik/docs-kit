@@ -43,7 +43,7 @@ pub fn DocsHero(
             p { class: "dx-hero-summary", "{summary}" }
             div { class: "dx-hero-command",
                 span { class: "dx-hero-prompt", "aria-hidden": "true", "$" }
-                code { "{command}" }
+                code { tabindex: "0", "{command}" }
                 button {
                     r#type: "button",
                     class: if is_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },

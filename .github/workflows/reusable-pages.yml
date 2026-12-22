@@ -1,0 +1,90 @@
+name: Reusable Dioxus GitHub Pages
+
+on:
+  workflow_call:
+    inputs:
+      preview_dir:
+        description: "Directory containing the Dioxus docs/preview crate"
+        required: false
+        type: string
+        default: "preview"
+      base_path:
+        description: "GitHub Pages base_path (defaults to repository name)"
+        required: false
+        type: string
+        default: ""
+      rust_toolchain:
+        description: "Rust toolchain version"
+        required: false
+        type: string
+        default: "1.98.1"
+      dx_version:
+        description: "Dioxus CLI (dx) version"
+        required: false
+        type: string
+        default: "0.7.9"
+      publish_branch:
+        description: "Target branch for GitHub Pages"
+        required: false
+        type: string
+        default: "gh-pages"
+      skill_file:
+        description: "Optional path to SKILL.md to copy into the published site root"
+        required: false
+        type: string
+        default: "SKILL.md"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DioxusLabs/dioxus-ci/actions/setup-dioxus@v0.1.0
+        with:
+          toolchain: ${{ inputs.rust_toolchain }}
+          targets: x86_64-unknown-linux-gnu,wasm32-unknown-unknown
+          cache-on-failure: "true"
+      - uses: DioxusLabs/dioxus-ci/actions/install-dioxus-cli@v0.1.0
+        with:
+          version: ${{ inputs.dx_version }}
+      - name: Configure base_path for GitHub Pages
+        shell: bash
+        run: |
+          BASE="${{ inputs.base_path }}"
+          if [ -z "$BASE" ]; then
+            BASE="${{ github.event.repository.name }}"
+          fi
+          printf '\nbase_path = "%s"\n' "$BASE" >> "${{ inputs.preview_dir }}/Dioxus.toml"
+      - name: Build preview web bundle
+        shell: bash
+        run: |
+          cd "${{ inputs.preview_dir }}"
+          dx bundle --web --release
+      - name: Stage GitHub Pages artifact
+        shell: bash
+        run: |
+          PUBLIC_DIR=$(find target "${{ inputs.preview_dir }}/target" -type f -path '*/web/public/index.html' -printf '%h\n' 2>/dev/null | head -n 1)
+          if [ -z "$PUBLIC_DIR" ]; then
+            echo "Could not locate built web/public/index.html"
+            exit 1
+          fi
+          mkdir -p dist-pages
+          cp -r "$PUBLIC_DIR"/. dist-pages/
+          if [ -d "${{ inputs.preview_dir }}/public" ]; then
+            cp -r "${{ inputs.preview_dir }}/public"/. dist-pages/
+          fi
+          if [ -n "${{ inputs.skill_file }}" ] && [ -f "${{ inputs.skill_file }}" ]; then
+            cp "${{ inputs.skill_file }}" dist-pages/SKILL.md
+          fi
+          cp dist-pages/index.html dist-pages/404.html
+      - name: Publish to GitHub Pages branch
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist-pages
+          publish_branch: ${{ inputs.publish_branch }}
+          force_orphan: true

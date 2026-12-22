@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -24,19 +26,68 @@ async function waitForShellReady(page: Page) {
   });
 }
 
-test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
-  test("desktop layout has zero horizontal overflow, locked overscroll, and sidebar tree toggles cleanly", async ({
+async function enterDocsMode(page: Page) {
+  await page.getByRole("button", { name: "Read the Docs →" }).click();
+  await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-layout", "docs");
+  await expect(page.locator(".dx-docs-sidebar")).toBeVisible();
+}
+
+test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
+  test("landing page renders hero, metrics, Built With, footer, dismissible announcement, and enters Docs + Reference", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await waitForShellReady(page);
 
-    const layout = await page.evaluate(() => ({
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
-    }));
+    const shell = page.locator(".dx-app-shell");
+    await expect(shell).toHaveAttribute("data-layout", "landing");
+    await expect(page).toHaveTitle(/dx-docs-kit/);
+
+    // Dismissible announcement bar
+    const ann = page.locator(".kit-announcement");
+    await expect(ann).toBeVisible();
+    await page.getByRole("button", { name: "Dismiss announcement" }).click();
+    await expect(ann).toBeHidden();
+
+    // Landing sections: hero, metrics, Built With portfolio, footer
+    await expect(page.locator(".kit-landing-hero")).toBeVisible();
+    await expect(page.locator(".kit-metrics-strip .kit-metric-cell")).toHaveCount(4);
+    await expect(page.locator(".kit-built-card")).toHaveCount(4);
+    await expect(page.locator(".kit-footer")).toBeVisible();
+
+    // Enter 3-column Docs mode and verify dynamic page title, topic jump bar, and right-rail promo card
+    await enterDocsMode(page);
+    await expect(page).toHaveTitle("Overview — dx-docs-kit");
+    await expect(page.locator(".kit-topic-bar")).toBeVisible();
+    await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
+
+    // Open full API Reference page from top nav
+    await page.locator(".dx-navbar-nav button", { hasText: "Reference" }).click();
+    await expect(page).toHaveTitle("API Reference — dx-docs-kit");
+    await expect(page.getByRole("heading", { name: "API & Design System Reference" })).toBeVisible();
+  });
+
+  test("desktop docs layout has zero overflow, locked overscroll, unified radius tokens, and sidebar tree toggles cleanly", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+    await enterDocsMode(page);
+
+    const layout = await page.evaluate(() => {
+      const shell = document.querySelector(".dx-app-shell")!;
+      const cs = getComputedStyle(shell);
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
+        radiusMd: cs.getPropertyValue("--kit-radius-md").trim(),
+        radiusLg: cs.getPropertyValue("--kit-radius-lg").trim(),
+      };
+    });
     expect(layout.overflow).toBeLessThanOrEqual(0);
     expect(layout.overscroll).toBe("none");
+    expect(layout.radiusMd).toBe("8px");
+    expect(layout.radiusLg).toBe("12px");
 
     // Collapse and re-expand a parent sidebar group
     const firstGroupBtn = page.locator(".dx-sidebar-cat-btn").first();
@@ -114,7 +165,6 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await page.getByTestId("toggle-theme").click();
     await expect(shell).toHaveAttribute("data-theme", "light");
 
-    // Verify root html/body canvas matches Light Mode (no black overscroll bar)
     const rootBg = await page.evaluate(() => ({
       htmlBg: getComputedStyle(document.documentElement).backgroundColor,
       bodyBg: getComputedStyle(document.body).backgroundColor,
@@ -130,7 +180,9 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(shell).toHaveAttribute("data-accent", "emerald");
   });
 
-  test("Cmd+K / Ctrl+K palette supports arrow-key + Enter navigation", async ({ page }) => {
+  test("Cmd+K / Ctrl+K palette has clean borderless focus and supports arrow-key + Enter navigation", async ({
+    page,
+  }) => {
     await waitForShellReady(page);
 
     await page.keyboard.press("Control+k");
@@ -138,6 +190,9 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(dialog).toBeVisible();
 
     const input = dialog.locator(".kit-cmd-input");
+    const outlineStyle = await input.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outlineStyle).toBe("none");
+
     await input.fill("Isolation");
     await input.press("Enter");
 
@@ -157,6 +212,7 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     page,
   }) => {
     await waitForShellReady(page);
+    await enterDocsMode(page);
 
     await page.locator(".dx-docs-sidebar-link", { hasText: "CSS Isolation" }).click();
     const demoCard = page.locator("[data-dx-demo-boundary] .hostile-demo-card");
@@ -220,21 +276,66 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(shell).toHaveAttribute("lang", "ur");
   });
 
-  test("WCAG 2.1 AA accessibility passes in dark and light themes", async ({ page }) => {
+  test("WCAG 2.1 AA accessibility passes on Landing and Docs in dark and light themes", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await waitForShellReady(page);
 
-    const darkResults = await new AxeBuilder({ page })
+    const landingDark = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-    expect(darkResults.violations).toEqual([]);
+    expect(landingDark.violations).toEqual([]);
+
+    await enterDocsMode(page);
+    const docsDark = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(docsDark.violations).toEqual([]);
 
     await page.getByTestId("toggle-theme").click();
     await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+    // Wait for 140ms theme color transitions to settle before Axe samples contrast
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => {})))
+    );
 
-    const lightResults = await new AxeBuilder({ page })
+    const docsLight = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-    expect(lightResults.violations).toEqual([]);
+    expect(docsLight.violations).toEqual([]);
+  });
+
+  test("capture fresh README screenshots into dist-pages/screenshots when enabled", async ({
+    page,
+  }) => {
+    test.skip(!process.env.CAPTURE_SCREENSHOTS, "Only runs when CAPTURE_SCREENSHOTS=1");
+
+    const outDir = path.resolve(process.cwd(), "../dist-pages/screenshots");
+    fs.mkdirSync(outDir, { recursive: true });
+
+    // 1. Landing Page (Dark)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+    await page.screenshot({ path: path.join(outDir, "landing-dark.png") });
+
+    // 2. 3-Column Docs (Dark)
+    await enterDocsMode(page);
+    await page.screenshot({ path: path.join(outDir, "docs-dark.png") });
+
+    // 3. 3-Column Docs (Light)
+    await page.getByTestId("toggle-theme").click();
+    await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => {})))
+    );
+    await page.screenshot({ path: path.join(outDir, "docs-light.png") });
+
+    // 4. Mobile Bottom Sheet (Dark)
+    await page.getByTestId("toggle-theme").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".dx-mobile-bottom-nav button", { hasText: "Theme" }).click();
+    await expect(page.locator(".dx-bottom-sheet")).toBeVisible();
+    await page.screenshot({ path: path.join(outDir, "mobile-sheet.png") });
   });
 });

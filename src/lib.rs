@@ -1,16 +1,19 @@
 //! Shared Dioxus 0.8 documentation design system (`dx-docs-kit`).
 //!
 //! Bundles conflict-free layered `dioxus-ui` stylesheets with a zero-`document::eval`
-//! 3-column [`shell::DocsShell`] (supporting multi-version switching, multi-language / RTL
-//! localization, `⌘K` search with mobile bottom-sheet adaptation, and AI skill / `llms.txt`
-//! resources), [`hero::DocsHero`], GPUI [`window::PreviewWindow`] with responsive viewport
-//! simulation, [`showcase::ShowcaseGrid`], and rich documentation primitives in [`docs`] and [`tables`].
+//! 3-column [`shell::DocsShell`] (supporting optional landing-page mode, custom branding,
+//! top-bar navigation, right-rail sponsor/promo cards, searchable multi-version &
+//! multi-language/RTL comboboxes, `⌘K` search with mobile bottom-sheet adaptation, and
+//! AI skill / `llms.txt` resources), [`landing`] blocks, [`hero::DocsHero`], GPUI
+//! [`window::PreviewWindow`], [`showcase::ShowcaseGrid`], and rich documentation
+//! primitives in [`docs`] and [`tables`].
 
 #![warn(missing_docs)]
 
 pub mod browser;
 pub mod docs;
 pub mod hero;
+pub mod landing;
 pub mod shell;
 pub mod showcase;
 pub mod tables;
@@ -24,8 +27,13 @@ pub mod prelude {
         Step, Steps,
     };
     pub use crate::hero::DocsHero;
+    pub use crate::landing::{
+        BuiltWithGrid, BuiltWithItem, DocsFooter, FooterColumn, FooterLink, LandingHero,
+        MetricItem, MetricStrip,
+    };
     pub use crate::shell::{
-        DocsShell, LocaleOption, NavEntry, ShellLabels, SnapshotStat, TocEntry, VersionOption,
+        Announcement, DocsShell, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode,
+        SnapshotStat, TocEntry, TopNavItem, VersionOption,
     };
     pub use crate::showcase::{ShowcaseCard, ShowcaseGrid, ShowcaseItem};
     pub use crate::tables::{CodeBlock, PartRow, PartsTable, PropRow, PropsTable};
