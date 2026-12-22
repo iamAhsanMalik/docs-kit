@@ -4,9 +4,9 @@
 //! 3-column [`shell::DocsShell`] (supporting optional landing-page mode, custom branding,
 //! top-bar navigation, right-rail sponsor/promo cards, searchable multi-version &
 //! multi-language/RTL comboboxes, `⌘K` search with mobile bottom-sheet adaptation, and
-//! AI skill / `llms.txt` resources), typed [`markdown`] prose rendering, [`landing`] blocks,
+//! AI skill / `llms.txt` resources), [`landing`] blocks, [`markdown`] IR & prose renderer,
 //! [`hero::DocsHero`], GPUI [`window::PreviewWindow`], [`showcase::ShowcaseGrid`], and
-//! editorial documentation primitives in [`docs`] and [`tables`].
+//! rich documentation primitives in [`docs`] and [`tables`].
 
 #![warn(missing_docs)]
 
@@ -33,7 +33,7 @@ pub mod prelude {
         MetricItem, MetricStrip,
     };
     pub use crate::markdown::{
-        CodeBlockData, DocBlock, MarkdownDoc, MarkdownPage, SlotRenderer, StepBlock,
+        DocBlock, HeadingLevel, MarkdownDoc, MarkdownPage, MarkdownStep, MarkdownTable,
     };
     pub use crate::shell::{
         Announcement, DocsShell, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode,

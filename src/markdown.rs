@@ -1,159 +1,183 @@
-//! Typed Markdown IR and Dioxus-native renderer (`MarkdownPage`).
+//! Typed Markdown IR ([`DocBlock`], [`MarkdownDoc`]) and [`MarkdownPage`] renderer.
 //!
-//! Keeps heavy Markdown parsers and syntax highlighters out of the WASM bundle:
-//! build-time pipelines (or manual static definitions) produce [`MarkdownDoc`]
-//! values that render directly through `dx-docs-kit` primitives and `.kit-prose`.
+//! Designed so build-time Markdown compilers (e.g. `dx-docs-md`) or static Rust
+//! definitions render directly through existing `dx-docs-kit` primitives (`DocHeader`,
+//! `Callout`, `CodeTabs`, `Steps`, `CodeBlock`, tables) with zero runtime parser
+//! or syntax-highlighter overhead in WASM.
 
 use dioxus::prelude::*;
 
 use crate::browser;
 use crate::docs::{Callout, CalloutKind, CodeTab, CodeTabs, DocHeader, Step, Steps};
 use crate::shell::TocEntry;
-use crate::tables::CodeBlock;
 
-/// Single step rendered inside [`DocBlock::Steps`].
+/// Heading depth for [`DocBlock::Heading`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HeadingLevel {
+    /// Section heading (`<h2>`).
+    H2,
+    /// Subsection heading (`<h3>`).
+    H3,
+    /// Minor heading (`<h4>`).
+    H4,
+}
+
+/// Single step item inside [`DocBlock::Steps`].
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct StepBlock {
-    /// Step number badge (e.g. `"1"`).
+pub struct MarkdownStep {
+    /// Step number label (e.g. `"1"`).
     pub number: &'static str,
-    /// Step heading.
+    /// Step title.
     pub title: &'static str,
-    /// Pre-rendered HTML body shown inside `.kit-prose`.
+    /// Pre-rendered prose HTML for the step body.
     pub body_html: &'static str,
 }
 
-/// Code block payload supporting plain text or pre-highlighted HTML spans.
+/// Structured GFM table rendered with `dx-docs-kit`'s scrollable table chrome.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct CodeBlockData {
-    /// Optional title or filename shown in the header bar.
-    pub title: Option<&'static str>,
-    /// Optional language label (e.g. `"rust"`, `"toml"`, `"bash"`).
-    pub lang: Option<&'static str>,
-    /// Raw source text copied to clipboard on click.
-    pub raw: &'static str,
-    /// Optional pre-highlighted HTML using `.kit-hl-*` token classes.
-    pub highlighted_html: Option<&'static str>,
-    /// Whether to display line numbers alongside code lines.
-    pub show_line_numbers: bool,
+pub struct MarkdownTable {
+    /// Column header labels.
+    pub headers: &'static [&'static str],
+    /// Table body rows (each row is a slice of cell strings).
+    pub rows: &'static [&'static [&'static str]],
 }
 
-/// Typed content block inside a [`MarkdownDoc`].
+/// Typed intermediate representation (IR) block for Markdown-first documentation pages.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DocBlock {
-    /// Section heading (`h2`–`h4`) with slugified `id` and hover `#` anchor link.
+    /// Section heading with anchor ID and hover `#` deep link.
     Heading {
-        /// Heading depth (2, 3, or 4).
-        level: u8,
-        /// HTML element `id` without `#`.
+        /// HTML element `id` used for `#anchor` links and scroll-spy.
         id: &'static str,
+        /// Heading level (`H2`, `H3`, or `H4`).
+        level: HeadingLevel,
         /// Visible heading text.
         text: &'static str,
     },
-    /// Pre-rendered GFM prose HTML styled by `.kit-prose`.
-    ProseHtml(&'static str),
-    /// Semantic admonition / callout block mapped to [`Callout`].
+    /// Pre-rendered Markdown/GFM prose HTML styled by `.kit-prose`.
+    Prose {
+        /// HTML body (paragraphs, lists, blockquotes, links, task lists, footnotes).
+        html: &'static str,
+    },
+    /// Semantic admonition mapped to [`Callout`].
     Callout {
-        /// Callout severity tone.
+        /// Admonition tone (`Info`, `Tip`, `Warning`, `Danger`).
         kind: CalloutKind,
-        /// Optional heading override.
+        /// Optional custom heading; defaults to the tone name.
         title: Option<&'static str>,
-        /// Pre-rendered HTML body inside the callout.
+        /// Pre-rendered prose HTML for the callout body.
         body_html: &'static str,
     },
-    /// Framed code block with optional build-time syntax highlighting.
-    Code(CodeBlockData),
-    /// Multi-tab code group mapped to [`CodeTabs`].
-    CodeGroup(&'static [CodeTab]),
-    /// Numbered vertical stepper mapped to [`Steps`].
-    Steps(&'static [StepBlock]),
-    /// Named slot resolved at runtime via [`SlotRenderer`] for interactive Dioxus demos.
-    Slot(&'static str),
+    /// Framed code block supporting optional pre-highlighted token HTML.
+    CodeBlock {
+        /// Filename or language header label.
+        title: &'static str,
+        /// Optional language tag shown as a subtle badge (e.g. `"rust"`, `"toml"`).
+        lang: Option<&'static str>,
+        /// Raw source code copied to the clipboard on `Copy`.
+        raw: &'static str,
+        /// Optional build-time highlighted HTML using `.kit-hl-*` token classes.
+        highlighted_html: Option<&'static str>,
+    },
+    /// Multi-tab code group mapped directly to [`CodeTabs`].
+    CodeGroup {
+        /// Ordered tabs to display.
+        tabs: &'static [CodeTab],
+    },
+    /// Numbered vertical stepper mapped directly to [`Steps`] / [`Step`].
+    Steps {
+        /// Ordered step items.
+        items: &'static [MarkdownStep],
+    },
+    /// GFM table mapped to `.kit-table-scroll > table.kit-api-table`.
+    Table(MarkdownTable),
+    /// Named slot for embedding live interactive Dioxus components (e.g. `PreviewWindow`).
+    Component {
+        /// Component slot identifier passed to `render_component`.
+        name: &'static str,
+    },
 }
 
-/// Complete compiled Markdown document with frontmatter metadata, TOC, and typed blocks.
+/// Complete compiled Markdown document ready to render inside [`MarkdownPage`].
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct MarkdownDoc {
-    /// Unique route / page identifier.
-    pub id: &'static str,
-    /// Section eyebrow label for [`DocHeader`].
+    /// Section eyebrow label (e.g. `"Guide"`).
     pub eyebrow: &'static str,
-    /// Primary page title (`<h1>`).
-    pub title: &'static str,
-    /// Introductory summary paragraph.
-    pub description: &'static str,
     /// Optional status/version pill next to the eyebrow.
     pub badge: Option<&'static str>,
-    /// Extracted heading anchors for right-rail TOC and topic jump bar.
-    pub toc: &'static [TocEntry],
-    /// Original raw Markdown source wired into `DocHeader`'s Copy Markdown button.
+    /// Page display title (`<h1>`).
+    pub title: &'static str,
+    /// Introductory lead summary.
+    pub description: &'static str,
+    /// Raw Markdown source wired directly into `DocHeader`'s Copy-Markdown button.
     pub raw_markdown: &'static str,
-    /// Ordered content blocks to render.
+    /// Extracted `ON THIS PAGE` entries for [`crate::shell::DocsShell`].
+    pub toc: &'static [TocEntry],
+    /// Ordered content blocks.
     pub blocks: &'static [DocBlock],
 }
 
-/// Function-pointer wrapper for resolving [`DocBlock::Slot`] directives into live Dioxus elements.
-#[derive(Clone, Copy)]
-pub struct SlotRenderer(pub fn(&'static str) -> Element);
-
-impl PartialEq for SlotRenderer {
-    fn eq(&self, other: &Self) -> bool {
-        std::ptr::fn_addr_eq(self.0, other.0)
-    }
-}
-
+/// Code block renderer supporting optional pre-highlighted `.kit-hl-*` HTML while copying `raw`.
 #[component]
-fn HighlightedCodeCard(data: CodeBlockData) -> Element {
+fn HighlightedCodeBlock(
+    title: &'static str,
+    lang: Option<&'static str>,
+    raw: &'static str,
+    highlighted_html: Option<&'static str>,
+) -> Element {
     let mut copied = use_signal(|| false);
     let is_copied = *copied.read();
-    let header_label = data.title.or(data.lang).unwrap_or("code");
 
-    if let Some(html) = data.highlighted_html {
-        let pre_cls = if data.show_line_numbers {
-            "kit-code-block kit-code-block--numbered"
-        } else {
-            "kit-code-block"
-        };
-        rsx! {
-            div { class: "kit-code-card",
-                div { class: "kit-code-card-head",
-                    span { "{header_label}" }
-                    button {
-                        r#type: "button",
-                        class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
-                        title: "Copy code",
-                        "data-copied": if is_copied { "true" } else { "false" },
-                        onclick: move |_| {
-                            browser::copy_text(data.raw);
-                            copied.set(true);
-                            spawn(async move {
-                                browser::sleep_ms(1800).await;
-                                copied.set(false);
-                            });
-                        },
-                        if is_copied { "Copied ✓" } else { "Copy" }
+    rsx! {
+        div { class: "kit-code-card",
+            div { class: "kit-code-card-head",
+                div { class: "kit-code-card-meta",
+                    span { "{title}" }
+                    if let Some(l) = lang {
+                        span { class: "kit-code-lang", "{l}" }
                     }
                 }
-                pre { class: "{pre_cls}", tabindex: "0",
+                button {
+                    r#type: "button",
+                    class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
+                    title: "Copy code",
+                    "data-copied": if is_copied { "true" } else { "false" },
+                    onclick: move |_| {
+                        browser::copy_text(raw);
+                        copied.set(true);
+                        spawn(async move {
+                            browser::sleep_ms(1800).await;
+                            copied.set(false);
+                        });
+                    },
+                    if is_copied { "Copied ✓" } else { "Copy" }
+                }
+            }
+            if let Some(html) = highlighted_html {
+                pre { class: "kit-code-block", tabindex: "0",
                     code { dangerous_inner_html: "{html}" }
+                }
+            } else {
+                pre { class: "kit-code-block", tabindex: "0",
+                    code { "{raw}" }
                 }
             }
         }
-    } else {
-        rsx! { CodeBlock { title: header_label, code: data.raw } }
     }
 }
 
-/// Renders a compiled [`MarkdownDoc`] using `dx-docs-kit`'s design system and `.kit-prose`.
+/// Renders a [`MarkdownDoc`] using `dx-docs-kit`'s editorial design system,
+/// heading anchor links, `.kit-prose` typography, and optional interactive Dioxus slots.
 #[component]
 pub fn MarkdownPage(
-    /// Compiled document metadata and block list.
-    doc: MarkdownDoc,
-    /// Optional resolver for [`DocBlock::Slot`] interactive Dioxus components.
+    /// Compiled Markdown document to render.
+    doc: &'static MarkdownDoc,
+    /// Optional callback resolving [`DocBlock::Component`] slots into live Dioxus elements.
     #[props(default)]
-    render_slot: Option<SlotRenderer>,
+    render_component: Option<Callback<&'static str, Element>>,
 ) -> Element {
     rsx! {
-        article { class: "kit-md-page",
+        article { class: "kit-md-article",
             DocHeader {
                 eyebrow: doc.eyebrow,
                 badge: doc.badge,
@@ -161,85 +185,103 @@ pub fn MarkdownPage(
                 description: doc.description,
                 markdown: if doc.raw_markdown.is_empty() { None } else { Some(doc.raw_markdown) },
             }
-
-            div { class: "kit-md-body",
-                for (idx, block) in doc.blocks.iter().enumerate() {
+            for (idx, block) in doc.blocks.iter().enumerate() {
+                div { key: "md-blk-{idx}", class: "kit-md-block",
                     match *block {
-                        DocBlock::Heading { level, id, text } => rsx! {
-                            div { key: "blk-{idx}", class: "kit-md-heading-wrap",
-                                if level <= 2 {
-                                    h2 { id: "{id}", class: "kit-md-heading kit-md-h2",
-                                        span { "{text}" }
-                                        a {
-                                            class: "kit-heading-anchor",
-                                            href: "#{id}",
-                                            "aria-label": "Link to {text}",
-                                            "#"
-                                        }
-                                    }
-                                } else if level == 3 {
-                                    h3 { id: "{id}", class: "kit-md-heading kit-md-h3",
-                                        span { "{text}" }
-                                        a {
-                                            class: "kit-heading-anchor",
-                                            href: "#{id}",
-                                            "aria-label": "Link to {text}",
-                                            "#"
-                                        }
-                                    }
-                                } else {
-                                    h4 { id: "{id}", class: "kit-md-heading kit-md-h4",
-                                        span { "{text}" }
-                                        a {
-                                            class: "kit-heading-anchor",
-                                            href: "#{id}",
-                                            "aria-label": "Link to {text}",
-                                            "#"
-                                        }
+                        DocBlock::Heading { id, level, text } => match level {
+                            HeadingLevel::H2 => rsx! {
+                                h2 { id: "{id}", class: "kit-md-heading kit-md-h2",
+                                    span { "{text}" }
+                                    a {
+                                        class: "kit-heading-anchor",
+                                        href: "#{id}",
+                                        "aria-label": "Link to {text}",
+                                        "#"
                                     }
                                 }
-                            }
+                            },
+                            HeadingLevel::H3 => rsx! {
+                                h3 { id: "{id}", class: "kit-md-heading kit-md-h3",
+                                    span { "{text}" }
+                                    a {
+                                        class: "kit-heading-anchor",
+                                        href: "#{id}",
+                                        "aria-label": "Link to {text}",
+                                        "#"
+                                    }
+                                }
+                            },
+                            HeadingLevel::H4 => rsx! {
+                                h4 { id: "{id}", class: "kit-md-heading kit-md-h4",
+                                    span { "{text}" }
+                                    a {
+                                        class: "kit-heading-anchor",
+                                        href: "#{id}",
+                                        "aria-label": "Link to {text}",
+                                        "#"
+                                    }
+                                }
+                            },
                         },
-                        DocBlock::ProseHtml(html) => rsx! {
-                            div {
-                                key: "blk-{idx}",
-                                class: "kit-prose",
-                                dangerous_inner_html: "{html}",
-                            }
+                        DocBlock::Prose { html } => rsx! {
+                            div { class: "kit-prose", dangerous_inner_html: "{html}" }
                         },
                         DocBlock::Callout { kind, title, body_html } => rsx! {
-                            div { key: "blk-{idx}",
-                                Callout { kind, title,
-                                    div { class: "kit-prose kit-prose--compact", dangerous_inner_html: "{body_html}" }
+                            Callout { kind: kind, title: title,
+                                div { class: "kit-prose kit-prose--compact", dangerous_inner_html: "{body_html}" }
+                            }
+                        },
+                        DocBlock::CodeBlock { title, lang, raw, highlighted_html } => rsx! {
+                            HighlightedCodeBlock {
+                                title: title,
+                                lang: lang,
+                                raw: raw,
+                                highlighted_html: highlighted_html,
+                            }
+                        },
+                        DocBlock::CodeGroup { tabs } => rsx! {
+                            CodeTabs { tabs: tabs }
+                        },
+                        DocBlock::Steps { items } => rsx! {
+                            Steps {
+                                for step in items.iter() {
+                                    Step { key: "{step.number}-{step.title}", number: step.number, title: step.title,
+                                        div { class: "kit-prose kit-prose--compact", dangerous_inner_html: "{step.body_html}" }
+                                    }
                                 }
                             }
                         },
-                        DocBlock::Code(data) => rsx! {
-                            div { key: "blk-{idx}", class: "kit-md-block",
-                                HighlightedCodeCard { data }
-                            }
-                        },
-                        DocBlock::CodeGroup(tabs) => rsx! {
-                            div { key: "blk-{idx}", class: "kit-md-block",
-                                CodeTabs { tabs }
-                            }
-                        },
-                        DocBlock::Steps(items) => rsx! {
-                            div { key: "blk-{idx}", class: "kit-md-block",
-                                Steps {
-                                    for step in items.iter() {
-                                        Step { key: "{step.number}-{step.title}", number: step.number, title: step.title,
-                                            div { class: "kit-prose kit-prose--compact", dangerous_inner_html: "{step.body_html}" }
+                        DocBlock::Table(table) => rsx! {
+                            div {
+                                class: "kit-table-scroll",
+                                role: "region",
+                                tabindex: "0",
+                                "aria-label": "Data table",
+                                table { class: "kit-api-table",
+                                    if !table.headers.is_empty() {
+                                        thead {
+                                            tr {
+                                                for h in table.headers.iter() {
+                                                    th { key: "{h}", "{h}" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    tbody {
+                                        for (r_idx, row) in table.rows.iter().enumerate() {
+                                            tr { key: "r-{r_idx}",
+                                                for (c_idx, cell) in row.iter().enumerate() {
+                                                    td { key: "c-{c_idx}", "{cell}" }
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
                         },
-                        DocBlock::Slot(name) => rsx! {
-                            div { key: "blk-{idx}", class: "kit-md-slot",
-                                if let Some(renderer) = render_slot {
-                                    {(renderer.0)(name)}
-                                }
+                        DocBlock::Component { name } => rsx! {
+                            if let Some(cb) = render_component {
+                                {cb.call(name)}
                             }
                         },
                     }
