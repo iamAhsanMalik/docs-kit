@@ -3,7 +3,45 @@ use dx_docs_kit::prelude::*;
 
 const PREVIEW_CSS: Asset = asset!("/assets/preview.css");
 
-const NAV_GROUPS: &[&str] = &["Getting Started", "Components", "Reference"];
+const AI_SKILL_CMD: &str =
+    "curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md";
+const LLMS_TXT_URL: &str = "https://iamahsanmalik.github.io/docs-kit/llms.txt";
+
+const VERSIONS: &[VersionOption] = &[
+    VersionOption {
+        id: "v0.2",
+        label: "v0.2.0",
+        badge: Some("Latest"),
+    },
+    VersionOption {
+        id: "v0.1",
+        label: "v0.1.0",
+        badge: Some("Stable"),
+    },
+];
+
+const LOCALES: &[LocaleOption] = &[
+    LocaleOption {
+        code: "en",
+        label: "EN",
+        native_label: "English",
+        rtl: false,
+    },
+    LocaleOption {
+        code: "ur",
+        label: "UR",
+        native_label: "اردو",
+        rtl: true,
+    },
+    LocaleOption {
+        code: "es",
+        label: "ES",
+        native_label: "Español",
+        rtl: false,
+    },
+];
+
+const NAV_GROUPS: &[&str] = &["Getting Started", "Capabilities", "Components", "Reference"];
 
 const NAV_ITEMS: &[NavEntry] = &[
     NavEntry {
@@ -14,14 +52,26 @@ const NAV_ITEMS: &[NavEntry] = &[
     },
     NavEntry {
         id: "installation",
-        label: "Installation",
+        label: "One-Click Setup",
         group: "Getting Started",
-        badge: None,
+        badge: Some("AI"),
+    },
+    NavEntry {
+        id: "showcase",
+        label: "Showcase Catalog",
+        group: "Capabilities",
+        badge: Some("6"),
+    },
+    NavEntry {
+        id: "i18n-versions",
+        label: "Versions & i18n",
+        group: "Capabilities",
+        badge: Some("RTL"),
     },
     NavEntry {
         id: "theming",
         label: "Theming & Tokens",
-        group: "Getting Started",
+        group: "Capabilities",
         badge: Some("4"),
     },
     NavEntry {
@@ -37,6 +87,12 @@ const NAV_ITEMS: &[NavEntry] = &[
         badge: Some("GPUI"),
     },
     NavEntry {
+        id: "doc-primitives",
+        label: "Docs Primitives",
+        group: "Components",
+        badge: Some("New"),
+    },
+    NavEntry {
         id: "api-tables",
         label: "Tables & Code",
         group: "Components",
@@ -50,6 +106,53 @@ const NAV_ITEMS: &[NavEntry] = &[
     },
 ];
 
+const SHOWCASE_CATEGORIES: &[&str] = &["Layout", "Preview", "Docs", "Global"];
+
+const SHOWCASE_ITEMS: &[ShowcaseItem] = &[
+    ShowcaseItem {
+        id: "docs-shell",
+        title: "DocsShell",
+        category: "Layout",
+        description: "3-column Linear shell with collapsible icon rail, ⌘K palette, and mobile sheets.",
+        badge: Some("3-Col"),
+    },
+    ShowcaseItem {
+        id: "preview-window",
+        title: "PreviewWindow",
+        category: "Preview",
+        description: "GPUI frame with DEMO/CODE tabs, Desktop/Tablet/Mobile viewports, Copy & Fullscreen.",
+        badge: Some("GPUI"),
+    },
+    ShowcaseItem {
+        id: "doc-primitives",
+        title: "Callout & Steps",
+        category: "Docs",
+        description: "Semantic callouts, vertical steppers, CodeTabs, and Copy-Markdown DocHeader.",
+        badge: Some("New"),
+    },
+    ShowcaseItem {
+        id: "api-tables",
+        title: "PropsTable & CodeBlock",
+        category: "Docs",
+        description: "Scrollable API reference tables and copyable monospace code cards.",
+        badge: None,
+    },
+    ShowcaseItem {
+        id: "i18n-versions",
+        title: "Versions & RTL i18n",
+        category: "Global",
+        description: "Navbar version switcher, multi-language chrome, and automatic dir=rtl layout.",
+        badge: Some("RTL"),
+    },
+    ShowcaseItem {
+        id: "installation",
+        title: "One-Click AI Skill",
+        category: "Global",
+        description: "Bundled SKILL.md and llms.txt so any developer or coding agent adopts it instantly.",
+        badge: Some("AI"),
+    },
+];
+
 const SNAPSHOT_STATS: &[SnapshotStat] = &[
     SnapshotStat {
         label: "Dioxus",
@@ -60,8 +163,8 @@ const SNAPSHOT_STATS: &[SnapshotStat] = &[
         value: "0",
     },
     SnapshotStat {
-        label: "Accents",
-        value: "4",
+        label: "Locales / RTL",
+        value: "Built-in",
     },
     SnapshotStat {
         label: "WCAG",
@@ -80,19 +183,37 @@ const SHELL_PROPS: &[PropRow] = &[
         name: "version",
         ty: "&'static str",
         default: "—",
-        desc: "Monospace version chip next to the brand mark.",
+        desc: "Fallback version chip when `versions` is empty.",
     },
     PropRow {
-        name: "github_url",
-        ty: "&'static str",
-        default: "—",
-        desc: "External repository URL for the navbar GitHub icon.",
+        name: "versions",
+        ty: "&'static [VersionOption]",
+        default: "&[]",
+        desc: "Interactive multi-version dropdown in navbar & mobile sheet.",
     },
     PropRow {
-        name: "quick_install",
-        ty: "&'static str",
-        default: "—",
-        desc: "Install command rendered in the right rail.",
+        name: "locales",
+        ty: "&'static [LocaleOption]",
+        default: "&[]",
+        desc: "Interactive language switcher with automatic LTR / RTL direction.",
+    },
+    PropRow {
+        name: "labels",
+        ty: "Option<ShellLabels>",
+        default: "None",
+        desc: "Localized chrome labels for search, right rail, pager, and mobile tabs.",
+    },
+    PropRow {
+        name: "ai_skill_cmd",
+        ty: "Option<&'static str>",
+        default: "None",
+        desc: "One-click AI skill install command shown in the right rail.",
+    },
+    PropRow {
+        name: "llms_txt_url",
+        ty: "Option<&'static str>",
+        default: "None",
+        desc: "External link to llms.txt rendered in the right rail.",
     },
     PropRow {
         name: "nav_groups",
@@ -104,7 +225,7 @@ const SHELL_PROPS: &[PropRow] = &[
         name: "nav_items",
         ty: "&'static [NavEntry]",
         default: "—",
-        desc: "Sidebar entries, Command Palette items, and footer pager order.",
+        desc: "Sidebar entries, ⌘K Command Palette items, and footer pager order.",
     },
     PropRow {
         name: "active_id",
@@ -118,24 +239,6 @@ const SHELL_PROPS: &[PropRow] = &[
         default: "—",
         desc: "Invoked on sidebar, topbar, pager, or ⌘K selection.",
     },
-    PropRow {
-        name: "toc_items",
-        ty: "&'static [TocEntry]",
-        default: "—",
-        desc: "Anchor links shown in the right-rail ON THIS PAGE list.",
-    },
-    PropRow {
-        name: "snapshot_stats",
-        ty: "&'static [SnapshotStat]",
-        default: "—",
-        desc: "Key/value rows displayed in the LIBRARY SNAPSHOT card.",
-    },
-    PropRow {
-        name: "header_extra",
-        ty: "Option<Element>",
-        default: "None",
-        desc: "Optional custom controls rendered in the top-right utility bar.",
-    },
 ];
 
 const WINDOW_PROPS: &[PropRow] = &[
@@ -143,13 +246,19 @@ const WINDOW_PROPS: &[PropRow] = &[
         name: "title",
         ty: "&'static str",
         default: "—",
-        desc: "Centered label in the macOS/GPUI window chrome bar.",
+        desc: "Centered label in the GPUI window chrome bar.",
     },
     PropRow {
         name: "code",
         ty: "&'static str",
         default: "—",
-        desc: "Monospace Rust/RSX snippet shown inside the CODE tab.",
+        desc: "Monospace Rust/RSX snippet shown in CODE tab and copied via Copy.",
+    },
+    PropRow {
+        name: "viewport_controls",
+        ty: "bool",
+        default: "true",
+        desc: "Toggle Desktop (100%), Tablet (720px), and Mobile (390px) stage presets.",
     },
     PropRow {
         name: "on_reset",
@@ -207,12 +316,24 @@ const TABLE_PARTS: &[PartRow] = &[
     PartRow {
         name: "CodeBlock",
         role: "Code Card",
-        desc: "Framed monospace snippet with filename header bar.",
+        desc: "Framed monospace snippet with filename header and Copy button.",
     },
 ];
 
-const INSTALL_CARGO: &str = r#"[dependencies]
-dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }"#;
+const SETUP_TABS: &[CodeTab] = &[
+    CodeTab {
+        label: "AI Skill (1-Click)",
+        code: "curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md",
+    },
+    CodeTab {
+        label: "Cargo.toml",
+        code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\" }",
+    },
+    CodeTab {
+        label: "Dioxus.toml",
+        code: "[application]\nname = \"my-docs\"\n\n[web.app]\ntitle = \"my-crate — Documentation\"",
+    },
+];
 
 const QUICKSTART_RS: &str = r#"use dioxus::prelude::*;
 use dx_docs_kit::prelude::*;
@@ -220,19 +341,25 @@ use dx_docs_kit::prelude::*;
 #[component]
 fn App() -> Element {
     let mut page = use_signal(|| "overview");
+    let mut ver = use_signal(|| "v0.2");
+    let mut loc = use_signal(|| "en");
+
     rsx! {
         DocsShell {
             brand_name: "my-crate",
-            version: "v0.1",
+            version: *ver.read(),
+            versions: VERSIONS,
+            active_version: Some(*ver.read()),
+            on_version_change: move |v| ver.set(v),
+            locales: LOCALES,
+            active_locale: Some(*loc.read()),
+            on_locale_change: move |c| loc.set(c),
             github_url: "https://github.com/iamAhsanMalik/docs-kit",
             quick_install: "cargo add my-crate",
+            ai_skill_cmd: Some("curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md"),
+            llms_txt_url: Some("https://iamahsanmalik.github.io/docs-kit/llms.txt"),
             nav_groups: &["Guide"],
-            nav_items: &[NavEntry {
-                id: "overview",
-                label: "Overview",
-                group: "Guide",
-                badge: None,
-            }],
+            nav_items: &[NavEntry { id: "overview", label: "Overview", group: "Guide", badge: None }],
             active_id: *page.read(),
             on_select: move |id| page.set(id),
             toc_items: &[TocEntry { id: "overview-hero", label: "Overview" }],
@@ -240,7 +367,7 @@ fn App() -> Element {
             DocsHero {
                 subtitle: "Dioxus 0.8 · Zero eval",
                 title: "Ship crisp documentation fast.",
-                summary: "Three-column Linear shell, GPUI preview window, and live themes.",
+                summary: "Multi-version, i18n/RTL, showcase catalog, and GPUI live previews.",
                 command: "cargo add my-crate",
                 primary_label: "Get Started",
                 on_primary: move |_| page.set("overview"),
@@ -254,88 +381,128 @@ const WINDOW_DEMO_CODE: &str = r#"let mut count = use_signal(|| 3_i32);
 PreviewWindow {
     title: "counter-preview.rs",
     code: WINDOW_DEMO_CODE,
+    viewport_controls: true,
     on_reset: move |_| count.set(3),
     div { class: "preview-demo-box",
         span { "{count}" }
-        button { onclick: move |_| count += 1, "Increment" }
+        button { onclick: move |_| count += 1, "+ Increment" }
     }
 }"#;
+
+const DOC_PRIMITIVES_MD: &str = r#"# Documentation Primitives
+
+`dx-docs-kit` ships `DocHeader`, `Callout`, `Steps`, `Step`, `CodeTabs`, `CopyCommand`, `CardGrid`, and `FeatureCard` out of the box with zero `document::eval`.
+"#;
+
+fn labels_for(locale: &str) -> ShellLabels {
+    match locale {
+        "ur" => ShellLabels {
+            nav_showcase: "شوکیس",
+            nav_docs: "دستاویزات",
+            nav_api: "اے پی آئی",
+            search_trigger: "تلاش کریں...",
+            sidebar_filter: "فلٹر...",
+            palette_placeholder: "صفحہ، کمپوننٹ یا API تلاش کریں...",
+            palette_empty: "کوئی صفحہ نہیں ملا۔",
+            on_this_page: "اس صفحے پر",
+            quick_install: "فوری انسٹال",
+            library_snapshot: "لائبریری خلاصہ",
+            ai_resources: "AI اور LLM",
+            previous: "پچھلا",
+            next: "اگلا",
+            mobile_overview: "جائزہ",
+            mobile_browse: "براؤز",
+            mobile_search: "تلاش",
+            mobile_theme: "تھیم",
+        },
+        "es" => ShellLabels {
+            nav_showcase: "Vitrina",
+            nav_docs: "Guías",
+            nav_api: "API",
+            search_trigger: "Buscar docs...",
+            sidebar_filter: "Filtrar...",
+            palette_placeholder: "Ir a guía, componente o API...",
+            palette_empty: "Sin resultados.",
+            on_this_page: "EN ESTA PÁGINA",
+            quick_install: "INSTALACIÓN",
+            library_snapshot: "RESUMEN",
+            ai_resources: "AI Y LLM",
+            previous: "Anterior",
+            next: "Siguiente",
+            mobile_overview: "Inicio",
+            mobile_browse: "Explorar",
+            mobile_search: "Buscar",
+            mobile_theme: "Tema",
+        },
+        _ => ShellLabels::default(),
+    }
+}
+
+fn hero_copy_for(locale: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    match locale {
+        "ur" => (
+            "Dioxus 0.8 · ملٹی ورژن اور RTL سپورٹ",
+            "رسٹ اور Dioxus کے لیے بہترین دستاویزات۔",
+            "تھری کالم Linear شیل، ملٹی ورژن سوئچر، اردو/عربی RTL سپورٹ، انٹرایکٹو شوکیس، اور ون کلک AI Skill۔",
+            "شروع کریں",
+        ),
+        "es" => (
+            "Dioxus 0.8 · Multi-versión e i18n",
+            "Documentación de primer nivel para Rust y Dioxus.",
+            "Shell Linear de 3 columnas con selector de versiones, i18n/RTL, catálogo interactivo, PreviewWindow GPUI y skill AI en un clic.",
+            "Empezar",
+        ),
+        _ => (
+            "Dioxus 0.8 · Multi-Version · i18n / RTL · AI-Ready",
+            "Top-notch docs for Rust & Dioxus crates.",
+            "A drop-in Linear & Vercel Geist documentation engine with multi-version switching, LTR/RTL locales, filterable showcase catalog, GPUI viewport previews, and one-click AI skill adoption.",
+            "One-Click Setup",
+        ),
+    }
+}
 
 fn toc_for(page: &str) -> &'static [TocEntry] {
     match page {
         "overview" => &[
-            TocEntry {
-                id: "overview-hero",
-                label: "Overview",
-            },
-            TocEntry {
-                id: "architecture",
-                label: "Architecture",
-            },
-            TocEntry {
-                id: "live-preview",
-                label: "Live Preview",
-            },
+            TocEntry { id: "overview-hero", label: "Overview" },
+            TocEntry { id: "architecture", label: "Capabilities" },
+            TocEntry { id: "live-preview", label: "Live Preview" },
         ],
         "installation" => &[
-            TocEntry {
-                id: "install-dep",
-                label: "Cargo Dependency",
-            },
-            TocEntry {
-                id: "minimal-app",
-                label: "Minimal Shell",
-            },
+            TocEntry { id: "one-click-setup", label: "One-Click Setup" },
+            TocEntry { id: "step-by-step", label: "3-Step Adoption" },
+            TocEntry { id: "minimal-app", label: "Full Shell Example" },
+        ],
+        "showcase" => &[
+            TocEntry { id: "showcase-catalog", label: "Interactive Catalog" },
+        ],
+        "i18n-versions" => &[
+            TocEntry { id: "versions-i18n", label: "Live Controls" },
+            TocEntry { id: "rtl-guide", label: "RTL & Localization" },
         ],
         "theming" => &[
-            TocEntry {
-                id: "accents",
-                label: "Accent Presets",
-            },
-            TocEntry {
-                id: "tokens",
-                label: "CSS Tokens",
-            },
+            TocEntry { id: "accents", label: "Accent Presets" },
+            TocEntry { id: "tokens", label: "CSS Tokens" },
         ],
         "docs-shell" => &[
-            TocEntry {
-                id: "shell-overview",
-                label: "3-Column Layout",
-            },
-            TocEntry {
-                id: "shell-props",
-                label: "Props Reference",
-            },
+            TocEntry { id: "shell-overview", label: "3-Column Shell" },
+            TocEntry { id: "shell-props", label: "Props Reference" },
         ],
         "preview-window" => &[
-            TocEntry {
-                id: "window-demo",
-                label: "Interactive Demo",
-            },
-            TocEntry {
-                id: "window-props",
-                label: "Props Reference",
-            },
+            TocEntry { id: "window-demo", label: "Viewport Preview" },
+            TocEntry { id: "window-props", label: "Props Reference" },
+        ],
+        "doc-primitives" => &[
+            TocEntry { id: "primitives-header", label: "DocHeader & Callouts" },
+            TocEntry { id: "primitives-tabs", label: "CodeTabs & Steps" },
         ],
         "api-tables" => &[
-            TocEntry {
-                id: "table-components",
-                label: "Components",
-            },
-            TocEntry {
-                id: "code-card-demo",
-                label: "CodeBlock",
-            },
+            TocEntry { id: "table-components", label: "Components" },
+            TocEntry { id: "code-card-demo", label: "CodeBlock" },
         ],
         _ => &[
-            TocEntry {
-                id: "a11y-standards",
-                label: "WCAG 2.1 AA",
-            },
-            TocEntry {
-                id: "keyboard-nav",
-                label: "Keyboard UX",
-            },
+            TocEntry { id: "a11y-standards", label: "WCAG 2.1 AA" },
+            TocEntry { id: "keyboard-nav", label: "Keyboard UX" },
         ],
     }
 }
@@ -347,19 +514,33 @@ fn main() {
 #[component]
 fn App() -> Element {
     let mut active_page = use_signal(|| "overview");
+    let mut active_version = use_signal(|| "v0.2");
+    let mut active_locale = use_signal(|| "en");
     let mut counter = use_signal(|| 3_i32);
 
     let current = *active_page.read();
+    let cur_ver = *active_version.read();
+    let cur_loc = *active_locale.read();
     let toc = toc_for(current);
+    let (hero_sub, hero_title, hero_summary, hero_cta) = hero_copy_for(cur_loc);
 
     rsx! {
         document::Stylesheet { href: PREVIEW_CSS }
 
         DocsShell {
             brand_name: "dx-docs-kit",
-            version: "v0.1.0",
+            version: cur_ver,
+            versions: VERSIONS,
+            active_version: Some(cur_ver),
+            on_version_change: move |v| active_version.set(v),
+            locales: LOCALES,
+            active_locale: Some(cur_loc),
+            on_locale_change: move |c| active_locale.set(c),
+            labels: Some(labels_for(cur_loc)),
             github_url: "https://github.com/iamAhsanMalik/docs-kit",
             quick_install: "cargo add dx-docs-kit",
+            ai_skill_cmd: Some(AI_SKILL_CMD),
+            llms_txt_url: Some(LLMS_TXT_URL),
             nav_groups: NAV_GROUPS,
             nav_items: NAV_ITEMS,
             active_id: current,
@@ -369,26 +550,109 @@ fn App() -> Element {
 
             match current {
                 "installation" => rsx! {
-                    section { id: "install-dep", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Getting Started" }
-                        h1 { class: "dx-h1", "Installation" }
-                        p { class: "dx-lead",
-                            "Add dx-docs-kit to any Dioxus 0.8 web crate. All dioxus-ui stylesheets and design tokens are bundled automatically."
+                    section { id: "one-click-setup", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Getting Started",
+                            badge: Some(cur_ver),
+                            title: "One-Click Setup & AI Skill",
+                            description: "Drop dx-docs-kit into any Dioxus 0.8 repository manually or hand SKILL.md directly to your AI coding assistant.",
+                            markdown: Some(DOC_PRIMITIVES_MD),
                         }
-                        CodeBlock { title: "Cargo.toml", code: INSTALL_CARGO }
+                        CodeTabs { tabs: SETUP_TABS }
+                    }
+                    section { id: "step-by-step", class: "dx-doc-section",
+                        h2 { "Adopt in 3 Steps" }
+                        Steps {
+                            Step { number: "1", title: "Install the AI Skill or Cargo dependency",
+                                p { "Run this command in your repo root so Claude Code, Cursor, or Gemini CLI knows every component and GitHub Pages workflow automatically." }
+                                CopyCommand { command: AI_SKILL_CMD }
+                            }
+                            Step { number: "2", title: "Wrap your docs in DocsShell",
+                                p { "Pass your nav_items, optional versions/locales arrays, and ai_skill_cmd for instant 3-column navigation and mobile bottom sheets." }
+                            }
+                            Step { number: "3", title: "Publish to GitHub Pages",
+                                p { "Push to main — the bundled GitHub Actions workflow builds WASM via dx bundle --web --release and deploys SKILL.md, llms.txt, and 404.html to gh-pages." }
+                            }
+                        }
                     }
                     section { id: "minimal-app", class: "dx-doc-section",
-                        h2 { "Minimal Shell" }
-                        p { "Wrap your routes or page state in DocsShell to get the sticky navbar, collapsible icon-rail sidebar, ⌘K palette, and mobile bottom sheets." }
-                        CodeBlock { title: "src/main.rs", code: QUICKSTART_RS }
+                        h2 { "Full Shell Example" }
+                        CodeBlock { title: "preview/src/main.rs", code: QUICKSTART_RS }
+                    }
+                },
+                "showcase" => rsx! {
+                    section { id: "showcase-catalog", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Showcase",
+                            badge: Some("6 Modules"),
+                            title: "Interactive Showcase Catalog",
+                            description: "Filter components and capabilities by category or keyword. Click any card to jump directly to its live documentation.",
+                        }
+                        ShowcaseGrid {
+                            categories: SHOWCASE_CATEGORIES,
+                            items: SHOWCASE_ITEMS,
+                            on_select: move |id| active_page.set(id),
+                        }
+                    }
+                },
+                "i18n-versions" => rsx! {
+                    section { id: "versions-i18n", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Global Ready",
+                            badge: Some("LTR + RTL"),
+                            title: "Multi-Version & Multi-Language Support",
+                            description: "Switch versions (v0.2.0 / v0.1.0) or languages (English, اردو RTL, Español) in the top navbar — or right below — to test live state and direction flipping.",
+                        }
+                        Callout { kind: CalloutKind::Info, title: Some("Active Runtime State"),
+                            "Currently viewing version "
+                            strong { "{cur_ver}" }
+                            " in locale "
+                            strong { "{cur_loc}" }
+                            ". Selecting اردو automatically switches the root shell to dir=\"rtl\" and translates all chrome labels."
+                        }
+                        div { class: "preview-btn-row",
+                            for ver in VERSIONS.iter() {
+                                {
+                                    let vid = ver.id;
+                                    rsx! {
+                                        button {
+                                            key: "demo-ver-{vid}",
+                                            r#type: "button",
+                                            class: if cur_ver == vid { "dx-btn-primary" } else { "kit-pill-btn" },
+                                            onclick: move |_| active_version.set(vid),
+                                            "Version {ver.label}"
+                                        }
+                                    }
+                                }
+                            }
+                            for loc in LOCALES.iter() {
+                                {
+                                    let code = loc.code;
+                                    rsx! {
+                                        button {
+                                            key: "demo-loc-{code}",
+                                            r#type: "button",
+                                            class: if cur_loc == code { "dx-btn-primary" } else { "kit-pill-btn" },
+                                            onclick: move |_| active_locale.set(code),
+                                            "{loc.native_label} ({loc.label})"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    section { id: "rtl-guide", class: "dx-doc-section",
+                        h2 { "Logical CSS & Zero-Eval Direction" }
+                        p { "All sidebar borders, active indicators, right-rail TOC markers, callout accents, and step rails use CSS logical properties (border-inline-start, inset-inline-start) so RTL locales mirror cleanly without separate stylesheets." }
                     }
                 },
                 "theming" => rsx! {
                     section { id: "accents", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Design System" }
-                        h1 { class: "dx-h1", "Theming & Tokens" }
-                        p { class: "dx-lead",
-                            "Switch between Dark and Light modes or toggle the 4 live accent presets in the top bar. Everything updates through CSS custom properties without calling document::eval."
+                        DocHeader {
+                            eyebrow: "Design System",
+                            badge: Some("4 Accents"),
+                            title: "Theming & Tokens",
+                            description: "Switch between Dark and Light modes or toggle the 4 live accent presets in the top bar. Everything updates through CSS custom properties without calling document::eval.",
                         }
                         div { class: "preview-swatch-grid",
                             div { class: "preview-swatch-card",
@@ -420,14 +684,14 @@ fn App() -> Element {
                 },
                 "docs-shell" => rsx! {
                     section { id: "shell-overview", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Component" }
-                        h1 { class: "dx-h1", "DocsShell" }
-                        p { class: "dx-lead",
-                            "Full-width 3-column layout with a 256px collapsible sidebar (58px icon rail), centered editorial main column, and 244px contextual right rail."
+                        DocHeader {
+                            eyebrow: "Component",
+                            badge: Some("3-Column"),
+                            title: "DocsShell",
+                            description: "Full-width 3-column layout with a 256px collapsible sidebar (58px icon rail), centered 960px editorial stage, and 244px contextual right rail.",
                         }
-                        div { class: "preview-callout",
-                            strong { "Try it live: " }
-                            "Press ⌘K / Ctrl+K to open the Command Palette, hit Enter to jump to the top match, or collapse the left sidebar into icon-rail mode."
+                        Callout { kind: CalloutKind::Tip, title: Some("Try keyboard & rail controls"),
+                            "Press ⌘K / Ctrl+K to open the Command Palette, hit Enter to jump to the top match, or collapse the left sidebar into the 58px icon rail."
                         }
                     }
                     section { id: "shell-props", class: "dx-doc-section",
@@ -437,14 +701,16 @@ fn App() -> Element {
                 },
                 "preview-window" => rsx! {
                     section { id: "window-demo", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Component" }
-                        h1 { class: "dx-h1", "PreviewWindow" }
-                        p { class: "dx-lead",
-                            "GPUI-inspired preview chrome with segmented DEMO / CODE tabs, dot-matrix stage, optional Reset trigger, and Escape-to-exit fullscreen zoom."
+                        DocHeader {
+                            eyebrow: "Component",
+                            badge: Some("GPUI"),
+                            title: "PreviewWindow",
+                            description: "GPUI-inspired preview chrome with segmented DEMO / CODE tabs, Desktop / Tablet / Mobile viewport simulation, one-click Copy, Reset, and Escape-to-exit fullscreen zoom.",
                         }
                         PreviewWindow {
                             title: "counter-preview.rs",
                             code: WINDOW_DEMO_CODE,
+                            viewport_controls: true,
                             on_reset: move |_| counter.set(3),
                             div { class: "preview-demo-box",
                                 div { class: "preview-metric-pill",
@@ -473,37 +739,59 @@ fn App() -> Element {
                         PropsTable { rows: WINDOW_PROPS }
                     }
                 },
+                "doc-primitives" => rsx! {
+                    section { id: "primitives-header", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Documentation",
+                            badge: Some("LLM Copy"),
+                            title: "Docs Primitives",
+                            description: "Purpose-built editorial components for technical guides: DocHeader with Copy-for-LLM, semantic Callouts, Steps, and CodeTabs.",
+                            markdown: Some(DOC_PRIMITIVES_MD),
+                        }
+                        Callout { kind: CalloutKind::Tip, title: Some("Zero JavaScript Glue"),
+                            "All clipboard copy actions use declarative DOM attributes with zero document::eval calls."
+                        }
+                        Callout { kind: CalloutKind::Warning, title: Some("Dioxus 0.8 Pin"),
+                            "Pin the same Dioxus 0.8-alpha.4 rev across your workspace to avoid duplicate dioxus-core versions."
+                        }
+                    }
+                    section { id: "primitives-tabs", class: "dx-doc-section",
+                        h2 { "CodeTabs" }
+                        CodeTabs { tabs: SETUP_TABS }
+                    }
+                },
                 "api-tables" => rsx! {
                     section { id: "table-components", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Components" }
-                        h1 { class: "dx-h1", "Tables & Code Cards" }
-                        p { class: "dx-lead",
-                            "Structured API documentation primitives with keyboard-focusable horizontal scroll regions and Geist Mono type chips."
+                        DocHeader {
+                            eyebrow: "Components",
+                            title: "Tables & Code Cards",
+                            description: "Structured API documentation primitives with keyboard-focusable horizontal scroll regions, Geist Mono type chips, and built-in Copy buttons.",
                         }
                         PartsTable { rows: TABLE_PARTS }
                     }
                     section { id: "code-card-demo", class: "dx-doc-section",
                         h2 { "CodeBlock" }
-                        CodeBlock { title: "Cargo.toml", code: INSTALL_CARGO }
+                        CodeBlock { title: "Cargo.toml", code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\" }" }
                     }
                 },
                 "accessibility" => rsx! {
                     section { id: "a11y-standards", class: "dx-doc-section",
-                        span { class: "dx-docs-eyebrow", "Reference" }
-                        h1 { class: "dx-h1", "Accessibility" }
-                        p { class: "dx-lead",
-                            "Engineered for WCAG 2.1 AA contrast, predictable focus rings, semantic landmarks, and zero runtime script evaluation."
+                        DocHeader {
+                            eyebrow: "Reference",
+                            badge: Some("WCAG 2.1 AA"),
+                            title: "Accessibility",
+                            description: "Engineered for WCAG 2.1 AA contrast, predictable focus rings, semantic landmarks, and zero runtime script evaluation.",
                         }
-                        div { class: "preview-grid",
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Contrast" }
-                                h3 { "AA/AAA Verified Surfaces" }
-                                p { "High-contrast dark (#09090b) and light (#ffffff) palettes with tuned muted text tokens." }
+                        CardGrid {
+                            FeatureCard {
+                                eyebrow: "Contrast",
+                                title: "AA/AAA Verified Surfaces",
+                                description: "High-contrast dark (#09090b) and light (#ffffff) palettes with tuned muted text tokens.",
                             }
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Zero Eval" }
-                                h3 { "Pure Reactive DOM" }
-                                p { "Theme, accent, search palette, and mobile sheets run strictly through Dioxus signals and CSS attributes." }
+                            FeatureCard {
+                                eyebrow: "Zero Eval",
+                                title: "Pure Reactive DOM",
+                                description: "Theme, accent, version/locale dropdowns, search palette, and mobile sheets run strictly through Dioxus signals.",
                             }
                         }
                     }
@@ -513,56 +801,61 @@ fn App() -> Element {
                             rows: &[
                                 PartRow { name: "⌘K / Ctrl+K", role: "Global", desc: "Toggle the quick-jump Command Palette." },
                                 PartRow { name: "Enter", role: "Palette", desc: "Jump directly to the top matching page." },
-                                PartRow { name: "Escape", role: "Overlay", desc: "Close active modal, mobile sheet, or fullscreen preview." },
+                                PartRow { name: "Escape", role: "Overlay", desc: "Close active modal, dropdown, mobile sheet, or fullscreen preview." },
                             ]
                         }
                     }
                 },
                 _ => rsx! {
                     DocsHero {
-                        subtitle: "Dioxus 0.8 · dioxus-ui Design System",
-                        title: "Top-notch docs for Rust & Dioxus crates.",
-                        summary: "A reusable 3-column Linear & Vercel Geist documentation shell with GPUI preview windows, ⌘K quick navigation, live accent themes, and native mobile bottom sheets.",
-                        command: "cargo add dx-docs-kit",
-                        primary_label: "Get Started",
+                        subtitle: hero_sub,
+                        title: hero_title,
+                        summary: hero_summary,
+                        command: AI_SKILL_CMD,
+                        primary_label: hero_cta,
                         on_primary: move |_| active_page.set("installation"),
-                        secondary_label: "Explore DocsShell",
-                        on_secondary: move |_| active_page.set("docs-shell"),
+                        secondary_label: Some("Explore Showcase"),
+                        on_secondary: move |_| active_page.set("showcase"),
                     }
 
                     section { id: "architecture", class: "dx-doc-section",
-                        h2 { "Built for dioxus-ui Parity" }
-                        p { "Drop a single crate into your workspace to get a cohesive, accessible documentation site ready for GitHub Pages." }
-                        div { class: "preview-grid",
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Layout" }
-                                h3 { "3-Column + Compact Rail" }
-                                p { "Edge-to-edge sidebar, centered 960px editorial stage, and sticky right rail that collapses cleanly down to mobile bottom sheets." }
+                        h2 { "Everything a Modern Docs Site Needs" }
+                        p { "Drop a single crate into your Dioxus 0.8 workspace to get multi-version docs, LTR/RTL localization, interactive showcase grids, GPUI previews, and one-click AI skill distribution." }
+                        CardGrid {
+                            FeatureCard {
+                                eyebrow: "One-Click AI Skill",
+                                title: "SKILL.md & llms.txt Built-In",
+                                description: "Right-rail AI box and Copy-Markdown page headers let any developer or coding agent adopt your docs in seconds.",
+                                on_click: move |_| active_page.set("installation"),
                             }
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Chrome" }
-                                h3 { "GPUI PreviewWindow" }
-                                p { "Interactive DEMO / CODE switcher, dot-grid stage, optional state reset, and Escape-aware fullscreen zoom." }
+                            FeatureCard {
+                                eyebrow: "Versions & i18n",
+                                title: "Multi-Version + Native RTL",
+                                description: "Interactive version and language switchers in the navbar and mobile sheet with logical CSS mirroring.",
+                                on_click: move |_| active_page.set("i18n-versions"),
                             }
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Navigation" }
-                                h3 { "⌘K Command Palette" }
-                                p { "Instant client-side filtering across guides, components, and APIs with Enter-to-jump keyboard navigation." }
+                            FeatureCard {
+                                eyebrow: "Showcase",
+                                title: "Filterable ShowcaseGrid",
+                                description: "Category tabs, live search, and dot-matrix preview cards modeled on dioxus-ui's catalog.",
+                                on_click: move |_| active_page.set("showcase"),
                             }
-                            div { class: "preview-card",
-                                span { class: "preview-card-eyebrow", "Deploy" }
-                                h3 { "GitHub Pages Ready" }
-                                p { "Ships with a self-documenting preview crate and automated dx bundle workflow targeting gh-pages." }
+                            FeatureCard {
+                                eyebrow: "Preview",
+                                title: "GPUI PreviewWindow",
+                                description: "Desktop / Tablet / Mobile viewport simulation, DEMO / CODE tabs, Copy, Reset, and Escape fullscreen.",
+                                on_click: move |_| active_page.set("preview-window"),
                             }
                         }
                     }
 
                     section { id: "live-preview", class: "dx-doc-section",
                         h2 { "Live PreviewWindow" }
-                        p { "Switch between DEMO and CODE, reset state, or expand to fullscreen right inside the shell." }
+                        p { "Test Desktop, Tablet, and Mobile widths, switch between DEMO and CODE, copy the snippet, or expand to fullscreen." }
                         PreviewWindow {
                             title: "counter-preview.rs",
                             code: WINDOW_DEMO_CODE,
+                            viewport_controls: true,
                             on_reset: move |_| counter.set(3),
                             div { class: "preview-demo-box",
                                 div { class: "preview-metric-pill",

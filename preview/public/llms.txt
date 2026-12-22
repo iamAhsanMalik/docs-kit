@@ -1,0 +1,22 @@
+# dx-docs-kit
+
+> Shared Dioxus 0.8 documentation design system based on `dioxus-ui` — 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL i18n, interactive `ShowcaseGrid`, GPUI `PreviewWindow` with Desktop/Tablet/Mobile viewport simulation, rich documentation primitives (`DocHeader`, `Callout`, `Steps`, `CodeTabs`, `CopyCommand`, `PropsTable`, `PartsTable`), and zero `document::eval`.
+
+## Links
+- Live Site: https://iamahsanmalik.github.io/docs-kit/
+- Repository: https://github.com/iamAhsanMalik/docs-kit
+- AI Agent Skill: https://iamahsanmalik.github.io/docs-kit/SKILL.md
+
+## One-Click AI Skill Install
+```bash
+curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md
+```
+
+## Public API (`dx_docs_kit::prelude`)
+- `DocsShell`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
+- `DocsHero`
+- `PreviewWindow` (DEMO/CODE tabs, Desktop/Tablet/Mobile viewport switcher, Copy, Reset, Fullscreen/Esc)
+- `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`
+- `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`
+- `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`
+- `ColorTheme`, `AccentTheme`
