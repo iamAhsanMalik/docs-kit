@@ -42,6 +42,22 @@ const BRANDING_SNIPPET: &str = r#"DocsShell {
     ..
 }"#;
 
+const PRELUDE_SNIPPET: &str = r#"use dx_docs_kit::prelude::{
+    // Shell, branding & marketing
+    DocsShell, ShellMode, TopNavItem, Announcement, RailPromo,
+    NavEntry, TocEntry, SnapshotStat, VersionOption, LocaleOption, ShellLabels,
+    // Landing, portfolio & footer
+    LandingHero, MetricStrip, MetricItem, BuiltWithGrid, BuiltWithItem,
+    DocsFooter, FooterColumn, FooterLink,
+    // Hero, showcase & GPUI preview
+    DocsHero, PreviewWindow, ShowcaseGrid, ShowcaseCard, ShowcaseItem,
+    // Editorial docs & API tables
+    DocHeader, Callout, CalloutKind, Steps, Step, CodeTabs, CodeTab,
+    CopyCommand, CardGrid, FeatureCard, PropsTable, PropRow, PartsTable, PartRow, CodeBlock,
+    // Theme
+    ColorTheme, AccentTheme,
+};"#;
+
 const TOP_NAV: &[TopNavItem] = &[
     TopNavItem {
         id: "home",
@@ -63,7 +79,7 @@ const TOP_NAV: &[TopNavItem] = &[
             "docs-shell",
             "preview-window",
             "doc-primitives",
-            "accessibility",
+            "api-tables",
         ],
     },
     TopNavItem {
@@ -79,10 +95,10 @@ const TOP_NAV: &[TopNavItem] = &[
         active_ids: &["built-with"],
     },
     TopNavItem {
-        id: "api-tables",
-        label: "API",
+        id: "reference",
+        label: "Reference",
         href: None,
-        active_ids: &["api-tables"],
+        active_ids: &["reference", "accessibility"],
     },
 ];
 
@@ -169,7 +185,7 @@ const FOOTER_COLUMNS: &[FooterColumn] = &[
             FooterLink { label: "Overview", href: None, page_id: Some("overview") },
             FooterLink { label: "One-Click Setup", href: None, page_id: Some("installation") },
             FooterLink { label: "Branding & Landing", href: None, page_id: Some("branding") },
-            FooterLink { label: "CSS Isolation", href: None, page_id: Some("css-isolation") },
+            FooterLink { label: "Full API Reference", href: None, page_id: Some("reference") },
         ],
     },
     FooterColumn {
@@ -221,6 +237,7 @@ const NAV_ITEMS: &[NavEntry] = &[
     NavEntry { id: "preview-window", label: "PreviewWindow", group: "Components", badge: Some("GPUI") },
     NavEntry { id: "doc-primitives", label: "Docs Primitives", group: "Components", badge: Some("New") },
     NavEntry { id: "api-tables", label: "Tables & Code", group: "Components", badge: None },
+    NavEntry { id: "reference", label: "API Reference", group: "Reference", badge: Some("Full") },
     NavEntry { id: "accessibility", label: "Accessibility", group: "Reference", badge: Some("AA") },
 ];
 
@@ -278,6 +295,34 @@ const SNAPSHOT_STATS: &[SnapshotStat] = &[
     SnapshotStat { label: "WCAG", value: "2.1 AA" },
 ];
 
+const CRATE_MODULES: &[PartRow] = &[
+    PartRow { name: "dx_docs_kit::shell", role: "Layout & Chrome", desc: "DocsShell, ShellMode, TopNavItem, Announcement, RailPromo, NavEntry, TocEntry, SnapshotStat, VersionOption, LocaleOption, ShellLabels." },
+    PartRow { name: "dx_docs_kit::landing", role: "Marketing & Portfolio", desc: "LandingHero, MetricStrip, MetricItem, BuiltWithGrid, BuiltWithItem, DocsFooter, FooterColumn, FooterLink." },
+    PartRow { name: "dx_docs_kit::hero", role: "Docs Banner", desc: "DocsHero editorial hero with eyebrow dot, CLI copy bar, and primary/secondary CTAs." },
+    PartRow { name: "dx_docs_kit::window", role: "Live Preview", desc: "PreviewWindow with DEMO/CODE tabs, Desktop/Tablet/Mobile presets, @scope isolation, iframe_src, Copy, Reset, and edge-to-edge Fullscreen." },
+    PartRow { name: "dx_docs_kit::showcase", role: "Catalog", desc: "ShowcaseGrid, ShowcaseCard, ShowcaseItem for category-filtered, searchable visual galleries." },
+    PartRow { name: "dx_docs_kit::docs", role: "Editorial Primitives", desc: "DocHeader (Copy Markdown), Callout, CalloutKind, Steps, Step, CodeTabs, CodeTab, CopyCommand, CardGrid, FeatureCard." },
+    PartRow { name: "dx_docs_kit::tables", role: "API Reference", desc: "PropsTable, PropRow, PartsTable, PartRow, and copyable CodeBlock." },
+    PartRow { name: "dx_docs_kit::theme", role: "Theming", desc: "ColorTheme (Dark, Light) and AccentTheme (Ocean, Neutral, Emerald, Rose)." },
+    PartRow { name: "dx_docs_kit::browser", role: "Typed WASM Helpers", desc: "Zero-eval web_sys utilities: copy_text, register_global_shortcuts, focus_selector, scroll_to_top, load/save_theme, load/save_accent." },
+];
+
+const CARGO_FEATURES: &[PropRow] = &[
+    PropRow { name: "dioxus-ui-theme", ty: "default", default: "ON", desc: "Bundles dioxus-ui's dx-components-theme.css variables alongside layered kit-bridge.css." },
+    PropRow { name: "default-features = false", ty: "minimal", default: "—", desc: "Loads only conflict-free layered kit-bridge.css (@layer dx-kit.*) for custom design systems." },
+    PropRow { name: "tailwind", ty: "opt-in", default: "OFF", desc: "Optional Tailwind v4 utility sheet (kept off by default so consumer Tailwind builds never collide)." },
+    PropRow { name: "legacy-css", ty: "opt-in", default: "OFF", desc: "Optional legacy main.css / linear-shell.css / hero.css stylesheets." },
+];
+
+const BROWSER_FNS: &[PartRow] = &[
+    PartRow { name: "browser::copy_text(&str) -> bool", role: "Clipboard", desc: "Writes via navigator.clipboard.writeText with hidden <textarea> + execCommand fallback." },
+    PartRow { name: "browser::register_global_shortcuts", role: "Keyboard", desc: "Attaches a global window keydown listener for Cmd/Ctrl+K and Escape with RAII cleanup." },
+    PartRow { name: "browser::focus_selector(&str)", role: "Focus", desc: "Focuses the first DOM element matching a CSS selector when modals or comboboxes open." },
+    PartRow { name: "browser::scroll_to_top()", role: "Navigation", desc: "Resets viewport scroll to (0, 0) on route change." },
+    PartRow { name: "browser::load_theme / save_theme", role: "Persistence", desc: "Persists Dark/Light mode in localStorage and syncs html/body background & color-scheme." },
+    PartRow { name: "browser::load_accent / save_accent", role: "Persistence", desc: "Persists AccentTheme in localStorage and syncs <html data-accent>." },
+];
+
 const SHELL_PROPS: &[PropRow] = &[
     PropRow { name: "layout_mode", ty: "ShellMode", default: "Docs", desc: "Switch between 3-column Docs and full-width Landing canvas." },
     PropRow { name: "brand_name", ty: "&'static str", default: "—", desc: "Product title shown in the top-left navbar." },
@@ -308,11 +353,11 @@ const ISOLATION_LAYERS: &[PartRow] = &[
 ];
 
 const THEME_PARTS: &[PartRow] = &[
-    PartRow { name: "--kit-bg", role: "Surface", desc: "Page canvas (#09090b dark / #ffffff light)." },
-    PartRow { name: "--kit-surface-1", role: "Surface", desc: "Elevated card and panel background (#101013 / #fafafa)." },
-    PartRow { name: "--kit-border", role: "Stroke", desc: "1px structural hairlines for sidebar, rail, and cards." },
-    PartRow { name: "--kit-accent", role: "Accent", desc: "Live accent switched via data-accent (Ocean, Neutral, Emerald, Rose)." },
-    PartRow { name: "--kit-mono", role: "Typography", desc: "Geist Mono stack for CLI commands, badges, and API signatures." },
+    PartRow { name: "--kit-radius-xs / sm / md / lg / xl", role: "Radius Scale", desc: "Unified 5px / 6px / 8px / 12px / 16px radii applied consistently across all surfaces & controls." },
+    PartRow { name: "--kit-bg / --kit-surface-1..4", role: "Surfaces", desc: "Page canvas (#09090b dark / #ffffff light) and stepped card/panel surfaces." },
+    PartRow { name: "--kit-border / --kit-border-strong", role: "Hairlines", desc: "1px structural hairlines for sidebar, rail, cards, and inputs." },
+    PartRow { name: "--kit-accent / --kit-focus-ring", role: "Accent & Focus", desc: "Live accent (Ocean, Neutral, Emerald, Rose) and consistent rounded focus ring." },
+    PartRow { name: "--kit-font-sans / --kit-font-mono", role: "Typography", desc: "Geist UI font and Geist Mono stack for CLI commands, badges, and API signatures." },
 ];
 
 const TABLE_PARTS: &[PartRow] = &[
@@ -359,12 +404,19 @@ const DOC_PRIMITIVES_MD: &str = r#"# dx-docs-kit Setup
 Run `curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate` to scaffold a complete landing + 3-column docs site with reusable GitHub Pages CI.
 "#;
 
+const REFERENCE_MD: &str = r#"# dx-docs-kit API Reference
+
+- Modules: `shell`, `landing`, `hero`, `window`, `showcase`, `docs`, `tables`, `theme`, `browser`
+- Features: `dioxus-ui-theme` (default), `tailwind` (opt-in), `legacy-css` (opt-in)
+- CSS Tokens: `--kit-radius-xs..xl`, `--kit-bg`, `--kit-surface-1..4`, `--kit-border`, `--kit-accent`, `--kit-focus-ring`, `--kit-font-sans`, `--kit-font-mono`
+"#;
+
 fn labels_for(locale: &str) -> ShellLabels {
     match locale {
         "ur" => ShellLabels {
             nav_showcase: "شوکیس",
             nav_docs: "دستاویزات",
-            nav_api: "اے پی آئی",
+            nav_api: "حوالہ",
             search_trigger: "تلاش کریں...",
             sidebar_filter: "فلٹر...",
             palette_placeholder: "صفحہ، کمپوننٹ یا API تلاش کریں...",
@@ -383,7 +435,7 @@ fn labels_for(locale: &str) -> ShellLabels {
         "ar" => ShellLabels {
             nav_showcase: "العرض",
             nav_docs: "التوثيق",
-            nav_api: "الواجهة",
+            nav_api: "المرجع",
             search_trigger: "ابحث في التوثيق...",
             sidebar_filter: "تصفية...",
             palette_placeholder: "انتقل إلى دليل أو مكون أو API...",
@@ -402,7 +454,7 @@ fn labels_for(locale: &str) -> ShellLabels {
         "es" => ShellLabels {
             nav_showcase: "Vitrina",
             nav_docs: "Guías",
-            nav_api: "API",
+            nav_api: "Referencia",
             search_trigger: "Buscar docs...",
             sidebar_filter: "Filtrar...",
             palette_placeholder: "Ir a guía, componente o API...",
@@ -421,7 +473,7 @@ fn labels_for(locale: &str) -> ShellLabels {
         "fr" => ShellLabels {
             nav_showcase: "Vitrine",
             nav_docs: "Guides",
-            nav_api: "API",
+            nav_api: "Référence",
             search_trigger: "Rechercher...",
             sidebar_filter: "Filtrer...",
             palette_placeholder: "Aller au guide, composant ou API...",
@@ -440,7 +492,7 @@ fn labels_for(locale: &str) -> ShellLabels {
         "de" => ShellLabels {
             nav_showcase: "Showcase",
             nav_docs: "Doku",
-            nav_api: "API",
+            nav_api: "Referenz",
             search_trigger: "Doku suchen...",
             sidebar_filter: "Filtern...",
             palette_placeholder: "Zu Guide, Komponente oder API...",
@@ -506,7 +558,8 @@ fn page_title_for(page: &str) -> &'static str {
         "docs-shell" => "DocsShell — dx-docs-kit",
         "preview-window" => "PreviewWindow — dx-docs-kit",
         "doc-primitives" => "Docs Primitives — dx-docs-kit",
-        "api-tables" => "API Reference — dx-docs-kit",
+        "api-tables" => "Tables & Code — dx-docs-kit",
+        "reference" => "API Reference — dx-docs-kit",
         _ => "Accessibility — dx-docs-kit",
     }
 }
@@ -557,6 +610,13 @@ fn toc_for(page: &str) -> &'static [TocEntry] {
         "api-tables" => &[
             TocEntry { id: "table-components", label: "Components" },
             TocEntry { id: "code-card-demo", label: "CodeBlock" },
+        ],
+        "reference" => &[
+            TocEntry { id: "ref-modules", label: "Modules & Exports" },
+            TocEntry { id: "ref-features", label: "Cargo Features" },
+            TocEntry { id: "ref-tokens", label: "Design Tokens" },
+            TocEntry { id: "ref-browser", label: "Browser Utilities" },
+            TocEntry { id: "ref-prelude", label: "Prelude Import" },
         ],
         _ => &[
             TocEntry { id: "a11y-standards", label: "WCAG 2.1 AA" },
@@ -656,8 +716,8 @@ fn App() -> Element {
                         command: Some(INIT_CMD),
                         primary_label: hero_cta,
                         on_primary: move |_| active_page.set("overview"),
-                        secondary_label: Some("Explore Showcase"),
-                        on_secondary: move |_| active_page.set("showcase"),
+                        secondary_label: Some("API Reference"),
+                        on_secondary: move |_| active_page.set("reference"),
                         preview: Some(rsx! {
                             PreviewWindow {
                                 title: "live-preview.rs",
@@ -728,6 +788,35 @@ fn App() -> Element {
                             categories: BUILT_WITH_CATS,
                             items: BUILT_WITH_ITEMS,
                         }
+                    }
+                },
+                "reference" => rsx! {
+                    section { id: "ref-modules", class: "dx-doc-section",
+                        DocHeader {
+                            eyebrow: "Complete Reference",
+                            badge: Some(cur_ver),
+                            title: "API & Design System Reference",
+                            description: "Everything exported by dx-docs-kit in one place: crate modules, Cargo features, unified CSS tokens, typed WASM browser helpers, and copy-paste prelude imports.",
+                            markdown: Some(REFERENCE_MD),
+                        }
+                        h2 { "Crate Modules" }
+                        PartsTable { rows: CRATE_MODULES }
+                    }
+                    section { id: "ref-features", class: "dx-doc-section",
+                        h2 { "Cargo Features" }
+                        PropsTable { rows: CARGO_FEATURES }
+                    }
+                    section { id: "ref-tokens", class: "dx-doc-section",
+                        h2 { "Unified CSS Design Tokens" }
+                        PartsTable { rows: THEME_PARTS }
+                    }
+                    section { id: "ref-browser", class: "dx-doc-section",
+                        h2 { "Browser Utilities (Zero eval)" }
+                        PartsTable { rows: BROWSER_FNS }
+                    }
+                    section { id: "ref-prelude", class: "dx-doc-section",
+                        h2 { "Prelude Imports" }
+                        CodeBlock { title: "src/main.rs", code: PRELUDE_SNIPPET }
                     }
                 },
                 "installation" => rsx! {
@@ -1072,8 +1161,8 @@ fn App() -> Element {
                         command: INIT_CMD,
                         primary_label: "One-Click Setup",
                         on_primary: move |_| active_page.set("installation"),
-                        secondary_label: Some("Zero-Conflict CSS"),
-                        on_secondary: move |_| active_page.set("css-isolation"),
+                        secondary_label: Some("API Reference"),
+                        on_secondary: move |_| active_page.set("reference"),
                     }
 
                     section { id: "architecture", class: "dx-doc-section",
@@ -1099,10 +1188,10 @@ fn App() -> Element {
                                 on_click: move |_| active_page.set("i18n-versions"),
                             }
                             FeatureCard {
-                                eyebrow: "Portfolio",
-                                title: "Built With Ecosystem Grid",
-                                description: "Showcase apps, companion libraries, and community projects built with your crate.",
-                                on_click: move |_| active_page.set("built-with"),
+                                eyebrow: "Reference",
+                                title: "Complete Crate API Reference",
+                                description: "Modules, Cargo features, unified CSS tokens, browser utilities, and prelude imports in one page.",
+                                on_click: move |_| active_page.set("reference"),
                             }
                         }
                     }

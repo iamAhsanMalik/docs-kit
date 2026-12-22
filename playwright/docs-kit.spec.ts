@@ -31,7 +31,7 @@ async function enterDocsMode(page: Page) {
 }
 
 test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
-  test("landing page renders hero, metrics, Built With, footer, dismissible announcement, and enters Docs", async ({
+  test("landing page renders hero, metrics, Built With, footer, dismissible announcement, and enters Docs + Reference", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -57,21 +57,34 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await enterDocsMode(page);
     await expect(page).toHaveTitle("Overview — dx-docs-kit");
     await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
+
+    // Open full API Reference page from top nav
+    await page.locator(".dx-navbar-nav button", { hasText: "Reference" }).click();
+    await expect(page).toHaveTitle("API Reference — dx-docs-kit");
+    await expect(page.getByRole("heading", { name: "API & Design System Reference" })).toBeVisible();
   });
 
-  test("desktop docs layout has zero overflow, locked overscroll, and sidebar tree toggles cleanly", async ({
+  test("desktop docs layout has zero overflow, locked overscroll, unified radius tokens, and sidebar tree toggles cleanly", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await waitForShellReady(page);
     await enterDocsMode(page);
 
-    const layout = await page.evaluate(() => ({
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
-    }));
+    const layout = await page.evaluate(() => {
+      const shell = document.querySelector(".dx-app-shell")!;
+      const cs = getComputedStyle(shell);
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
+        radiusMd: cs.getPropertyValue("--kit-radius-md").trim(),
+        radiusLg: cs.getPropertyValue("--kit-radius-lg").trim(),
+      };
+    });
     expect(layout.overflow).toBeLessThanOrEqual(0);
     expect(layout.overscroll).toBe("none");
+    expect(layout.radiusMd).toBe("8px");
+    expect(layout.radiusLg).toBe("12px");
 
     // Collapse and re-expand a parent sidebar group
     const firstGroupBtn = page.locator(".dx-sidebar-cat-btn").first();
@@ -164,7 +177,9 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(shell).toHaveAttribute("data-accent", "emerald");
   });
 
-  test("Cmd+K / Ctrl+K palette supports arrow-key + Enter navigation", async ({ page }) => {
+  test("Cmd+K / Ctrl+K palette has clean borderless focus and supports arrow-key + Enter navigation", async ({
+    page,
+  }) => {
     await waitForShellReady(page);
 
     await page.keyboard.press("Control+k");
@@ -172,6 +187,9 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(dialog).toBeVisible();
 
     const input = dialog.locator(".kit-cmd-input");
+    const outlineStyle = await input.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outlineStyle).toBe("none");
+
     await input.fill("Isolation");
     await input.press("Enter");
 

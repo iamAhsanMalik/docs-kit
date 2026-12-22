@@ -61,7 +61,7 @@
     min-height: 100dvh;
     background: var(--kit-bg);
     color: var(--kit-fg);
-    font-family: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--kit-font-sans);
     line-height: 1.5;
     overflow-x: clip;
     overscroll-behavior: none;
@@ -101,14 +101,20 @@
       padding: 0;
     }
 
-    :where(button, a, input, [tabindex="0"]):focus-visible {
+    :where(button, a, [tabindex="0"]):focus-visible {
       outline: 2px solid var(--kit-accent);
       outline-offset: 2px;
+    }
+
+    :where(input, select, textarea):focus-visible {
+      outline: none;
+      border-color: var(--kit-accent);
+      box-shadow: var(--kit-focus-ring);
     }
   }
 }
 
-/* ── 2. Design Tokens Layer (Dark default + Light override + 4 Accents) ──── */
+/* ── 2. Design Tokens Layer (Unified Radii, Typography, Surfaces & Accents) ─ */
 
 @layer dx-kit.tokens {
   :root,
@@ -130,6 +136,20 @@
     --secondary-color-5: #a1a1aa;
     --secondary-color-6: #71717a;
 
+    /* Unified Radius Scale */
+    --kit-radius-xs: 5px;
+    --kit-radius-sm: 6px;
+    --kit-radius-md: 8px;
+    --kit-radius-lg: 12px;
+    --kit-radius-xl: 16px;
+    --kit-radius-pill: 999px;
+
+    /* Unified Typography */
+    --kit-font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --kit-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --kit-mono: var(--kit-font-mono);
+
+    /* Surfaces & Hairlines */
     --kit-bg: #09090b;
     --kit-surface-1: #101013;
     --kit-surface-2: #0d0d10;
@@ -147,13 +167,14 @@
     --kit-specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --kit-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --kit-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.38);
-    --kit-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+    /* Accent & Focus Ring */
     --kit-accent: #5e6ad2;
     --kit-accent-hover: #6f7be0;
     --kit-accent-text: #94a0ff;
     --kit-accent-soft: rgba(94, 106, 210, 0.16);
     --kit-accent-fg: #ffffff;
+    --kit-focus-ring: 0 0 0 2px var(--kit-accent-soft);
     --kit-success: #34d399;
     --kit-warning: #fbbf24;
     --kit-danger: #fb7185;
@@ -198,8 +219,9 @@
     --kit-accent: #4f46e5;
     --kit-accent-hover: #4338ca;
     --kit-accent-text: #4338ca;
-    --kit-accent-soft: rgba(79, 70, 229, 0.11);
+    --kit-accent-soft: rgba(79, 70, 229, 0.12);
     --kit-accent-fg: #ffffff;
+    --kit-focus-ring: 0 0 0 2px var(--kit-accent-soft);
     --kit-success: #059669;
     --kit-warning: #d97706;
     --kit-danger: #e11d48;
@@ -286,7 +308,7 @@
     inset-inline-start: 14px;
     z-index: 2000;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-accent);
     color: var(--kit-accent-fg);
     font-size: 0.82rem;
@@ -353,6 +375,7 @@
   .dx-app-shell .kit-announcement-link {
     color: var(--kit-accent-text);
     font-weight: 600;
+    border-radius: var(--kit-radius-xs);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -368,7 +391,7 @@
     transform: translateY(-50%);
     width: 24px;
     height: 24px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -432,7 +455,7 @@
     gap: 8px;
     height: 30px;
     padding: 0 6px 0 2px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: transparent;
     border: 0;
     color: var(--kit-fg);
@@ -459,7 +482,7 @@
     align-items: center;
     height: 24px;
     padding: 0 8px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -481,7 +504,7 @@
     gap: 5px;
     height: 28px;
     padding: 0 9px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -509,7 +532,7 @@
     inset-inline-start: 0;
     z-index: 1200;
     min-width: 215px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border-strong);
     box-shadow: var(--kit-shadow-md);
@@ -547,17 +570,20 @@
     padding-block: 0;
     padding-inline-start: 26px;
     padding-inline-end: 8px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg);
     font-size: 0.78rem;
     outline: none;
-    transition: border-color 120ms ease;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
 
-  .dx-app-shell .dx-combobox-input:focus {
+  .dx-app-shell .dx-combobox-input:focus,
+  .dx-app-shell .dx-combobox-input:focus-visible {
+    outline: none;
     border-color: var(--kit-accent);
+    box-shadow: var(--kit-focus-ring);
   }
 
   .dx-app-shell .dx-combobox-input::placeholder {
@@ -595,7 +621,7 @@
     gap: 10px;
     width: 100%;
     padding: 7px 10px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-sm);
     color: var(--kit-fg-4);
     font-size: 0.8rem;
     font-weight: 500;
@@ -614,7 +640,7 @@
     font-size: 0.66rem;
     font-weight: 600;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent-soft);
     color: var(--kit-accent-text);
   }
@@ -631,7 +657,7 @@
     align-items: center;
     height: 30px;
     padding: 0 10px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: transparent;
     border: 0;
     color: var(--kit-muted);
@@ -660,7 +686,7 @@
     height: 32px;
     min-width: 195px;
     padding: 0 8px 0 10px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -686,7 +712,7 @@
     align-items: center;
     height: 20px;
     padding: 0 5px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-muted);
@@ -701,7 +727,7 @@
     gap: 6px;
     height: 32px;
     padding: 0 9px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
   }
@@ -709,7 +735,7 @@
   .dx-app-shell .dx-accent-dot {
     width: 14px;
     height: 14px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     border: 1.5px solid transparent;
     flex-shrink: 0;
     transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
@@ -736,7 +762,7 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -775,7 +801,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     padding: 48px 36px;
-    border-radius: 18px;
+    border-radius: var(--kit-radius-xl);
     border: 1px solid var(--kit-border);
     background:
       radial-gradient(720px 300px at 15% -15%, var(--kit-accent-soft), transparent 72%),
@@ -847,7 +873,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border: 1px solid var(--kit-border);
-    border-radius: 13px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     box-shadow: var(--kit-specular);
     overflow: hidden;
@@ -902,7 +928,7 @@
   .dx-app-shell .kit-built-card {
     display: flex;
     flex-direction: column;
-    border-radius: 13px;
+    border-radius: var(--kit-radius-lg);
     border: 1px solid var(--kit-border);
     background: var(--kit-surface-1);
     box-shadow: var(--kit-specular);
@@ -959,7 +985,7 @@
     align-items: center;
     height: 28px;
     padding: 0 10px;
-    border-radius: 6.5px;
+    border-radius: var(--kit-radius-sm);
     border: 1px solid var(--kit-border);
     background: var(--kit-surface-2);
     color: var(--kit-fg-4);
@@ -991,7 +1017,7 @@
     flex-direction: column;
     gap: 5px;
     padding: 12px 13px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     border: 1px solid var(--kit-border);
     background:
       radial-gradient(240px 120px at 0% 0%, var(--kit-accent-soft), transparent 75%),
@@ -1111,6 +1137,7 @@
     font-size: 0.83rem;
     color: var(--kit-muted);
     text-align: start;
+    border-radius: var(--kit-radius-xs);
     transition: color 120ms ease;
   }
 
@@ -1194,17 +1221,19 @@
     padding-block: 0;
     padding-inline-start: 28px;
     padding-inline-end: 24px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg);
     font-size: 0.79rem;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
   }
 
-  .dx-app-shell .dx-sidebar-filter:focus {
+  .dx-app-shell .dx-sidebar-filter:focus,
+  .dx-app-shell .dx-sidebar-filter:focus-visible {
     border-color: var(--kit-accent);
     background: var(--kit-surface-2);
+    box-shadow: var(--kit-focus-ring);
     outline: none;
   }
 
@@ -1217,7 +1246,7 @@
     inset-inline-end: 4px;
     width: 20px;
     height: 20px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1237,7 +1266,7 @@
     width: 30px;
     height: 30px;
     flex-shrink: 0;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -1284,7 +1313,7 @@
     justify-content: space-between;
     gap: 6px;
     padding: 0 7px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     background: transparent;
     border: 0;
     color: var(--kit-muted);
@@ -1356,7 +1385,7 @@
   .dx-app-shell .dx-sidebar-active-dot {
     width: 5.5px;
     height: 5.5px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent);
   }
 
@@ -1384,7 +1413,7 @@
     width: 100%;
     min-height: 28px;
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     background: transparent;
     border: 0;
     color: var(--kit-fg-4);
@@ -1426,7 +1455,7 @@
     top: 4px;
     bottom: 4px;
     width: 2px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent);
   }
 
@@ -1455,7 +1484,7 @@
     font-size: 0.63rem;
     font-weight: 550;
     padding: 1px 5px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-muted);
@@ -1534,7 +1563,7 @@
   .dx-app-shell .kit-mobile-toc {
     display: none;
     margin-bottom: 18px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     overflow: hidden;
@@ -1582,7 +1611,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 14px 16px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -1659,6 +1688,7 @@
     padding: 4px 0 4px 12px;
     margin-inline-start: -1px;
     border-inline-start: 2px solid transparent;
+    border-radius: 0 var(--kit-radius-xs) var(--kit-radius-xs) 0;
     font-size: 0.79rem;
     color: var(--kit-muted);
     line-height: 1.38;
@@ -1677,7 +1707,7 @@
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     padding: 6px 8px;
     font-family: var(--kit-mono);
     font-size: 0.71rem;
@@ -1703,7 +1733,7 @@
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     padding: 4px 12px;
     display: flex;
     flex-direction: column;
@@ -1737,7 +1767,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 7px 9px;
-    border-radius: 9px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -1755,7 +1785,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 7px 10px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -1776,7 +1806,7 @@
     width: 100%;
     max-width: 100%;
     border: 1px solid var(--kit-border);
-    border-radius: 16px;
+    border-radius: var(--kit-radius-xl);
     padding: 34px 32px 30px;
     margin-bottom: 32px;
     background:
@@ -1829,7 +1859,7 @@
     color: var(--kit-accent-text);
     background: var(--kit-accent-soft);
     border: 1px solid var(--kit-border);
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     padding: 3px 10px;
     margin: 0 0 2px;
     max-width: 100%;
@@ -1838,7 +1868,7 @@
   .dx-app-shell .dx-hero-eyebrow-dot {
     width: 6px;
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent);
     flex-shrink: 0;
   }
@@ -1876,7 +1906,7 @@
     height: auto;
     padding: 7px 10px 7px 13px;
     margin-bottom: 20px;
-    border-radius: 9px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -1923,7 +1953,7 @@
     justify-content: center;
     height: 38px;
     padding: 0 18px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-accent);
     color: var(--kit-accent-fg);
     border: 1px solid transparent;
@@ -1948,7 +1978,7 @@
     gap: 6px;
     height: 30px;
     padding: 0 11px;
-    border-radius: 7.5px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -1983,7 +2013,7 @@
     gap: 5px;
     height: 26px;
     padding: 0 9px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -2006,7 +2036,7 @@
     justify-content: center;
     width: 24px;
     height: 24px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     color: var(--kit-muted);
     flex-shrink: 0;
     transition: background-color 120ms ease, color 120ms ease;
@@ -2079,7 +2109,7 @@
     font-size: 0.7rem;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -2088,7 +2118,7 @@
   .dx-app-shell .kit-callout {
     margin: 18px 0;
     padding: 14px 16px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     border: 1px solid var(--kit-border);
     border-inline-start: 3px solid var(--kit-accent);
     background: var(--kit-surface-1);
@@ -2162,7 +2192,7 @@
   .dx-app-shell .kit-step-num {
     width: 27px;
     height: 27px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border-strong);
     color: var(--kit-fg);
@@ -2220,7 +2250,7 @@
   .dx-app-shell .kit-code-tab {
     height: 26px;
     padding: 0 10px;
-    border-radius: 6px;
+    border-radius: var(--kit-radius-sm);
     font-family: var(--kit-mono);
     font-size: 0.74rem;
     font-weight: 500;
@@ -2251,7 +2281,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 18px 20px;
-    border-radius: 12px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -2315,7 +2345,7 @@
   .dx-app-shell .kit-showcase-tab {
     height: 30px;
     padding: 0 11px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-muted);
@@ -2341,11 +2371,19 @@
     max-width: 100%;
     height: 30px;
     padding: 0 10px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg);
     font-size: 0.8rem;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .dx-app-shell .kit-showcase-search:focus,
+  .dx-app-shell .kit-showcase-search:focus-visible {
+    outline: none;
+    border-color: var(--kit-accent);
+    box-shadow: var(--kit-focus-ring);
   }
 
   .dx-app-shell .kit-showcase-grid {
@@ -2358,7 +2396,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
@@ -2390,7 +2428,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 12px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     font-family: var(--kit-mono);
@@ -2401,7 +2439,7 @@
   .dx-app-shell .kit-showcase-mini-dot {
     width: 7px;
     height: 7px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent);
   }
 
@@ -2438,7 +2476,7 @@
     font-size: 0.65rem;
     font-weight: 600;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-accent-soft);
     color: var(--kit-accent-text);
   }
@@ -2447,7 +2485,7 @@
     font-family: var(--kit-mono);
     font-size: 0.65rem;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-4);
     color: var(--kit-muted);
   }
@@ -2463,7 +2501,7 @@
     padding: 32px 16px;
     text-align: center;
     border: 1px dashed var(--kit-border-strong);
-    border-radius: 12px;
+    border-radius: var(--kit-radius-lg);
     color: var(--kit-muted);
     font-size: 0.86rem;
   }
@@ -2471,7 +2509,7 @@
   /* GPUI PreviewWindow, CodeBlock & API Reference Tables */
   .dx-app-shell .kit-window-frame {
     border: 1px solid var(--kit-border);
-    border-radius: 13px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     box-shadow: var(--kit-specular), var(--kit-shadow-sm);
     overflow: hidden;
@@ -2532,7 +2570,7 @@
   .dx-app-shell .kit-dot {
     width: 10.5px;
     height: 10.5px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     display: block;
   }
 
@@ -2548,7 +2586,7 @@
     align-items: center;
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     padding: 2px;
     gap: 2px;
   }
@@ -2556,7 +2594,7 @@
   .dx-app-shell .kit-window-tab {
     height: 24px;
     padding: 0 10px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     font-family: var(--kit-mono);
     font-size: 0.7rem;
     font-weight: 600;
@@ -2595,7 +2633,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
   }
@@ -2606,7 +2644,7 @@
     justify-content: center;
     width: 26px;
     height: 24px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     color: var(--kit-muted);
     transition: background-color 120ms ease, color 120ms ease;
   }
@@ -2644,7 +2682,7 @@
   .dx-app-shell .kit-preview-stage--tablet {
     max-width: 720px;
     padding: 16px;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     border: 1px dashed var(--kit-border-strong);
     background: var(--kit-surface-1);
   }
@@ -2652,7 +2690,7 @@
   .dx-app-shell .kit-preview-stage--mobile {
     max-width: 390px;
     padding: 14px;
-    border-radius: 14px;
+    border-radius: var(--kit-radius-xl);
     border: 1px solid var(--kit-border-strong);
     background: var(--kit-surface-1);
     box-shadow: var(--kit-shadow-sm);
@@ -2662,7 +2700,7 @@
     display: block;
     width: 100%;
     border: 1px solid var(--kit-border);
-    border-radius: 9px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
   }
 
@@ -2675,7 +2713,7 @@
   .dx-app-shell .kit-code-card {
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
-    border-radius: 11px;
+    border-radius: var(--kit-radius-lg);
     box-shadow: var(--kit-specular);
     overflow: hidden;
     max-width: 100%;
@@ -2714,7 +2752,7 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     border: 1px solid var(--kit-border);
-    border-radius: 11px;
+    border-radius: var(--kit-radius-lg);
     background: var(--kit-surface-1);
     box-shadow: var(--kit-specular);
   }
@@ -2766,7 +2804,7 @@
     font-family: var(--kit-mono);
     font-size: 0.76rem;
     padding: 2px 6px;
-    border-radius: 5px;
+    border-radius: var(--kit-radius-xs);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg);
@@ -2800,7 +2838,7 @@
     flex-direction: column;
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border-strong);
-    border-radius: 13px;
+    border-radius: var(--kit-radius-lg);
     overflow: hidden;
     box-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
     animation: kit-dialog-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2810,7 +2848,7 @@
     display: none;
     width: 38px;
     height: 4px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-border-strong);
     margin: 10px auto 4px;
     flex-shrink: 0;
@@ -2824,16 +2862,31 @@
     border-bottom: 1px solid var(--kit-border);
     background: var(--kit-surface-2);
     flex-shrink: 0;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .dx-app-shell .kit-cmd-head:focus-within {
+    border-bottom-color: var(--kit-accent);
+    box-shadow: inset 0 -1px 0 var(--kit-accent);
   }
 
   .dx-app-shell .kit-cmd-input {
     flex: 1;
     min-width: 0;
     border: 0;
+    border-radius: var(--kit-radius-sm);
     background: transparent;
     color: var(--kit-fg);
     font-size: 0.92rem;
     outline: none;
+    box-shadow: none;
+  }
+
+  .dx-app-shell .kit-cmd-input:focus,
+  .dx-app-shell .kit-cmd-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+    border-color: transparent;
   }
 
   .dx-app-shell .kit-cmd-list {
@@ -2849,7 +2902,7 @@
   .dx-app-shell .kit-cmd-item {
     width: 100%;
     padding: 9px 11px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     color: var(--kit-fg-2);
     font-size: 0.85rem;
     display: flex;
@@ -2931,7 +2984,7 @@
     flex-direction: column;
     background: var(--kit-surface-1);
     border-top: 1px solid var(--kit-border-strong);
-    border-radius: 1.15rem 1.15rem 0 0;
+    border-radius: var(--kit-radius-xl) var(--kit-radius-xl) 0 0;
     padding: 0.65rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.48);
     animation: kit-sheet-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2940,7 +2993,7 @@
   .dx-app-shell .dx-sheet-handle {
     width: 38px;
     height: 4px;
-    border-radius: 999px;
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-border-strong);
     margin: 0 auto 10px;
     flex-shrink: 0;
@@ -2969,7 +3022,7 @@
     gap: 3px;
     height: 28px;
     padding: 0 8px 0 5px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-2);
@@ -2989,7 +3042,7 @@
   .dx-app-shell .dx-sheet-done {
     height: 28px;
     padding: 0 11px;
-    border-radius: 7px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-4);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg);
@@ -3027,7 +3080,7 @@
     gap: 8px;
     height: 38px;
     padding: 0 12px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
     color: var(--kit-fg-4);
@@ -3046,7 +3099,7 @@
   .dx-app-shell .dx-sheet-nav-group {
     display: flex;
     flex-direction: column;
-    border-radius: 10px;
+    border-radius: var(--kit-radius-lg);
     border: 1px solid var(--kit-border);
     background: var(--kit-surface-2);
     overflow: hidden;
@@ -3106,7 +3159,7 @@
     width: 100%;
     min-height: 42px;
     padding: 9px 12px;
-    border-radius: 8px;
+    border-radius: var(--kit-radius-md);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3215,11 +3268,11 @@
     }
     .dx-app-shell .kit-landing-hero {
       padding: 24px 18px;
-      border-radius: 14px;
+      border-radius: var(--kit-radius-lg);
     }
     .dx-app-shell .dx-hero-shell {
       padding: 22px 18px;
-      border-radius: 13px;
+      border-radius: var(--kit-radius-lg);
     }
     .dx-app-shell .dx-hero-heading {
       font-size: inherit;
@@ -3249,7 +3302,7 @@
       max-width: 100%;
       max-height: 84vh;
       max-height: 84dvh;
-      border-radius: 1.15rem 1.15rem 0 0;
+      border-radius: var(--kit-radius-xl) var(--kit-radius-xl) 0 0;
       border-inline: 0;
       border-bottom: 0;
       padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -3295,7 +3348,7 @@
       justify-content: center;
       gap: 3px;
       padding: 7px 4px 8px;
-      border-radius: 0.65rem;
+      border-radius: var(--kit-radius-md);
       background: transparent;
       color: var(--kit-muted);
       font-size: 0.68rem;
