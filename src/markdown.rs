@@ -151,22 +151,9 @@ pub fn MarkdownPage(
                                 div { dangerous_inner_html: "{body}" }
                             }
                         },
-                        DocBlock::CodeBlock { title, code, highlighted_html } => {
-                            if let Some(html) = highlighted_html {
-                                rsx! {
-                                    div { key: "blk-{idx}", class: "kit-code-card",
-                                        div { class: "kit-code-card-head",
-                                            span { "{title}" }
-                                        }
-                                        pre { class: "kit-code-block", tabindex: "0",
-                                            code { dangerous_inner_html: "{html}" }
-                                        }
-                                    }
-                                }
-                            } else {
-                                rsx! { CodeBlock { key: "blk-{idx}", title, code } }
-                            }
-                        }
+                        DocBlock::CodeBlock { title, code, highlighted_html } => rsx! {
+                            CodeBlock { key: "blk-{idx}", title, code, highlighted_html }
+                        },
                         DocBlock::CodeGroup(tabs) => rsx! {
                             CodeTabs { key: "blk-{idx}", tabs }
                         },
