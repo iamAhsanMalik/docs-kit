@@ -295,6 +295,10 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
 
     await page.getByTestId("toggle-theme").click();
     await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+    // Wait for 140ms theme color transitions to settle before Axe samples contrast
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => {})))
+    );
 
     const docsLight = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -322,6 +326,9 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     // 3. 3-Column Docs (Light)
     await page.getByTestId("toggle-theme").click();
     await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((anim) => anim.finished.catch(() => {})))
+    );
     await page.screenshot({ path: path.join(outDir, "docs-light.png") });
 
     // 4. Mobile Bottom Sheet (Dark)
