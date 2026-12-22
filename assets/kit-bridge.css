@@ -14,24 +14,56 @@
 /* ── 1. Reset Layer (lowest priority + donut-scoped away from demos) ─────── */
 
 @layer dx-kit.reset {
+  html {
+    scroll-padding-top: 72px;
+    overscroll-behavior-x: none;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   html,
   body {
     margin: 0;
     padding: 0;
+    width: 100%;
+    max-width: 100%;
     background: #09090b;
     color: #fafafa;
     font-family: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  html[data-theme="light"],
+  html[data-theme="light"] body {
+    background: #ffffff;
+    color: #09090b;
+  }
+
+  /* Lock background scroll/drag while overlays, sheets, or fullscreen previews are open */
+  html:has(.dx-sheet-backdrop),
+  body:has(.dx-sheet-backdrop),
+  html:has(.kit-cmd-backdrop),
+  body:has(.kit-cmd-backdrop),
+  html:has(.kit-window-frame--fullscreen),
+  body:has(.kit-window-frame--fullscreen) {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   .dx-app-shell {
+    width: 100%;
+    max-width: 100%;
     min-height: 100vh;
+    min-height: 100dvh;
     background: var(--kit-bg);
     color: var(--kit-fg);
     font-family: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.5;
+    overflow-x: clip;
+    touch-action: pan-y;
   }
 
   @scope (.dx-app-shell) to ([data-dx-demo-boundary]) {
@@ -230,6 +262,62 @@
 /* ── 3. Shell & Component Layer ──────────────────────────────────────────── */
 
 @layer dx-kit.shell {
+  @keyframes kit-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes kit-dialog-in {
+    from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes kit-sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  /* Accessible Skip-to-Content link */
+  .dx-app-shell .kit-skip-link {
+    position: fixed;
+    top: -64px;
+    inset-inline-start: 14px;
+    z-index: 2000;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--kit-accent);
+    color: var(--kit-accent-fg);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: top 120ms ease;
+  }
+
+  .dx-app-shell .kit-skip-link:focus {
+    top: 10px;
+  }
+
+  /* Invisible click-outside backdrop for navbar dropdowns */
+  .dx-app-shell .kit-dropdown-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: transparent;
+  }
+
+  /* Prevent accidental ghost-drag / text selection on interactive chrome */
+  .dx-app-shell .dx-preview-navbar,
+  .dx-app-shell .dx-mobile-bottom-nav,
+  .dx-app-shell .dx-sheet-handle,
+  .dx-app-shell .kit-cmd-handle,
+  .dx-app-shell .kit-window-chrome,
+  .dx-app-shell .dx-sidebar-cat-btn,
+  .dx-app-shell .kit-pill-btn,
+  .dx-app-shell .kit-window-tab {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
+
   /* Top Navbar (54px sticky glass) */
   .dx-app-shell .dx-preview-navbar {
     position: sticky;
@@ -237,6 +325,7 @@
     z-index: 60;
     height: 54px;
     width: 100%;
+    max-width: 100%;
     background: var(--kit-navbar-bg);
     backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
@@ -358,6 +447,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    animation: kit-dialog-in 120ms ease-out;
   }
 
   .dx-app-shell .kit-locale-menu {
@@ -533,7 +623,9 @@
     display: grid;
     grid-template-columns: 256px minmax(0, 1fr) 244px;
     min-height: calc(100vh - 54px);
+    min-height: calc(100dvh - 54px);
     width: 100%;
+    max-width: 100%;
     transition: grid-template-columns 180ms ease;
   }
 
@@ -545,6 +637,7 @@
     position: sticky;
     top: 54px;
     height: calc(100vh - 54px);
+    height: calc(100dvh - 54px);
     display: flex;
     flex-direction: column;
     background: var(--kit-bg);
@@ -606,6 +699,7 @@
   .dx-app-shell .dx-docs-sidebar-scroll {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 8px 28px;
   }
 
@@ -779,14 +873,52 @@
   .dx-app-shell .kit-main,
   .dx-app-shell .dx-docs-content {
     min-width: 0;
-    padding: 32px clamp(24px, 3.5vw, 48px) 80px;
     max-width: 100%;
+    padding: 32px clamp(24px, 3.5vw, 48px) 80px;
   }
 
   .dx-app-shell .kit-main-inner {
     width: 100%;
+    min-width: 0;
     max-width: 960px;
     margin: 0 auto;
+  }
+
+  /* Collapsible Mobile/Tablet On-This-Page TOC (hidden on desktop) */
+  .dx-app-shell .kit-mobile-toc {
+    display: none;
+    margin-bottom: 18px;
+    border-radius: 10px;
+    background: var(--kit-surface-1);
+    border: 1px solid var(--kit-border);
+    overflow: hidden;
+  }
+
+  .dx-app-shell .kit-mobile-toc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-family: var(--kit-mono);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kit-muted);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .dx-app-shell .kit-mobile-toc-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .dx-app-shell .kit-mobile-toc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 14px 12px;
+    border-top: 1px solid var(--kit-border);
   }
 
   /* Prev / Next Pager */
@@ -843,7 +975,9 @@
     position: sticky;
     top: 54px;
     height: calc(100vh - 54px);
+    height: calc(100dvh - 54px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 24px 16px 32px;
     background: var(--kit-bg);
     border-inline-start: 1px solid var(--kit-border);
@@ -856,6 +990,7 @@
     display: flex;
     flex-direction: column;
     gap: 9px;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-rail-title {
@@ -901,6 +1036,8 @@
     font-family: var(--kit-mono);
     font-size: 0.71rem;
     color: var(--kit-fg-2);
+    max-width: 100%;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-rail-cmd-text {
@@ -990,6 +1127,8 @@
   /* Hero & Editorial Typography */
   .dx-app-shell .dx-hero-shell {
     position: relative;
+    width: 100%;
+    max-width: 100%;
     border: 1px solid var(--kit-border);
     border-radius: 16px;
     padding: 34px 32px 30px;
@@ -1047,6 +1186,7 @@
     border-radius: 999px;
     padding: 3px 10px;
     margin: 0 0 2px;
+    max-width: 100%;
   }
 
   .dx-app-shell .dx-hero-eyebrow-dot {
@@ -1098,7 +1238,7 @@
     font-size: 0.8rem;
     color: var(--kit-fg-2);
     max-width: 100%;
-    overflow-x: auto;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-command-bar {
@@ -1107,6 +1247,9 @@
 
   .dx-app-shell .dx-hero-command code,
   .dx-app-shell .kit-command-code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
     padding-right: 0;
     font-size: 0.8rem;
     white-space: nowrap;
@@ -1116,6 +1259,7 @@
     color: var(--kit-accent-text);
     font-weight: 700;
     user-select: none;
+    flex-shrink: 0;
   }
 
   .dx-app-shell .dx-hero-cta {
@@ -1235,6 +1379,8 @@
   .dx-app-shell .dx-doc-section {
     margin-top: 36px;
     scroll-margin-top: 76px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .dx-app-shell .dx-doc-section:first-child {
@@ -1303,6 +1449,8 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-callout--tip {
@@ -1348,6 +1496,7 @@
     position: relative;
     display: flex;
     gap: 14px;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-step::before {
@@ -1383,6 +1532,7 @@
   .dx-app-shell .kit-step-content {
     flex: 1;
     min-width: 0;
+    max-width: 100%;
   }
 
   .dx-app-shell .kit-step-title {
@@ -1399,6 +1549,8 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .dx-app-shell .kit-code-tabs-head {
@@ -1416,6 +1568,7 @@
     align-items: center;
     gap: 3px;
     overflow-x: auto;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-code-tab {
@@ -1457,6 +1610,7 @@
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
     text-align: start;
+    min-width: 0;
     transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
   }
 
@@ -1494,6 +1648,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-showcase-controls {
@@ -1562,6 +1717,7 @@
     border: 1px solid var(--kit-border);
     box-shadow: var(--kit-specular);
     text-align: start;
+    min-width: 0;
     transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
   }
 
@@ -1674,6 +1830,7 @@
     box-shadow: var(--kit-specular), var(--kit-shadow-sm);
     overflow: hidden;
     min-width: 0;
+    max-width: 100%;
   }
 
   .dx-app-shell .kit-window-frame--fullscreen,
@@ -1815,6 +1972,8 @@
     background-image: radial-gradient(var(--kit-grid-dot) 1px, transparent 1px);
     background-size: 16px 16px;
     min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   .dx-app-shell .kit-preview-body--iframe {
@@ -1864,6 +2023,8 @@
     border-radius: 11px;
     box-shadow: var(--kit-specular);
     overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .dx-app-shell .kit-code-card-head {
@@ -1884,15 +2045,19 @@
     padding: 16px 18px;
     background: var(--kit-surface-2);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     font-family: var(--kit-mono);
     font-size: 0.8rem;
     line-height: 1.6;
     color: var(--kit-fg-2);
+    max-width: 100%;
   }
 
   .dx-app-shell .kit-table-scroll {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     border: 1px solid var(--kit-border);
     border-radius: 11px;
     background: var(--kit-surface-1);
@@ -1959,7 +2124,7 @@
     border-color: transparent;
   }
 
-  /* Command Palette (⌘K) Modal */
+  /* Command Palette (⌘K) Modal -> Native Bottom Sheet on Mobile */
   .dx-app-shell .kit-cmd-backdrop {
     position: fixed;
     inset: 0;
@@ -1971,15 +2136,29 @@
     align-items: flex-start;
     justify-content: center;
     padding: 12vh 16px 24px;
+    animation: kit-fade-in 140ms ease-out;
   }
 
   .dx-app-shell .kit-cmd-dialog {
     width: min(560px, 100%);
+    display: flex;
+    flex-direction: column;
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border-strong);
     border-radius: 13px;
     overflow: hidden;
     box-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
+    animation: kit-dialog-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dx-app-shell .kit-cmd-handle {
+    display: none;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--kit-border-strong);
+    margin: 10px auto 4px;
+    flex-shrink: 0;
   }
 
   .dx-app-shell .kit-cmd-head {
@@ -1989,10 +2168,12 @@
     padding: 11px 14px;
     border-bottom: 1px solid var(--kit-border);
     background: var(--kit-surface-2);
+    flex-shrink: 0;
   }
 
   .dx-app-shell .kit-cmd-input {
     flex: 1;
+    min-width: 0;
     border: 0;
     background: transparent;
     color: var(--kit-fg);
@@ -2003,6 +2184,7 @@
   .dx-app-shell .kit-cmd-list {
     max-height: 340px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 6px;
     display: flex;
     flex-direction: column;
@@ -2011,27 +2193,40 @@
 
   .dx-app-shell .kit-cmd-item {
     width: 100%;
-    padding: 8px 11px;
+    padding: 9px 11px;
     border-radius: 8px;
     color: var(--kit-fg-2);
     font-size: 0.85rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     text-align: start;
     transition: background-color 110ms ease, color 110ms ease;
   }
 
+  .dx-app-shell .kit-cmd-item-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
   .dx-app-shell .kit-cmd-item:hover,
-  .dx-app-shell .kit-cmd-item:first-child {
+  .dx-app-shell .kit-cmd-item--active {
     background: var(--kit-surface-4);
     color: var(--kit-fg);
+  }
+
+  .dx-app-shell .kit-cmd-item--active .dx-sidebar-item-icon {
+    color: var(--kit-accent-text);
   }
 
   .dx-app-shell .kit-cmd-group {
     font-family: var(--kit-mono);
     font-size: 0.7rem;
     color: var(--kit-muted);
+    flex-shrink: 0;
   }
 
   .dx-app-shell .kit-cmd-empty {
@@ -2051,6 +2246,7 @@
     font-family: var(--kit-mono);
     font-size: 0.7rem;
     color: var(--kit-muted);
+    flex-shrink: 0;
   }
 
   /* Mobile Bottom Nav Bar & Bottom Sheets (<= 820px) */
@@ -2068,12 +2264,14 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    animation: kit-fade-in 140ms ease-out;
   }
 
   .dx-app-shell .dx-bottom-sheet {
     width: 100%;
     max-width: 540px;
     max-height: 82vh;
+    max-height: 82dvh;
     display: flex;
     flex-direction: column;
     background: var(--kit-surface-1);
@@ -2081,6 +2279,7 @@
     border-radius: 1.15rem 1.15rem 0 0;
     padding: 0.65rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.48);
+    animation: kit-sheet-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dx-app-shell .dx-sheet-handle {
@@ -2174,6 +2373,9 @@
     .dx-app-shell .dx-right-panel {
       display: none;
     }
+    .dx-app-shell .kit-mobile-toc {
+      display: block;
+    }
     .dx-app-shell .kit-showcase-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -2213,10 +2415,47 @@
     .dx-app-shell .dx-h1 {
       font-size: 1.65rem;
     }
+    .dx-app-shell .dx-hero-command,
+    .dx-app-shell .kit-command-bar {
+      width: 100%;
+    }
     .dx-app-shell .dx-component-pager,
     .dx-app-shell .kit-card-grid,
     .dx-app-shell .kit-showcase-grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* Transform Command Palette into a native mobile bottom sheet */
+    .dx-app-shell .kit-cmd-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .dx-app-shell .kit-cmd-dialog {
+      width: 100%;
+      max-width: 100%;
+      max-height: 84vh;
+      max-height: 84dvh;
+      border-radius: 1.15rem 1.15rem 0 0;
+      border-inline: 0;
+      border-bottom: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      animation: kit-sheet-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dx-app-shell .kit-cmd-handle {
+      display: block;
+    }
+    .dx-app-shell .kit-cmd-head {
+      background: var(--kit-surface-1);
+    }
+    .dx-app-shell .kit-cmd-list {
+      flex: 1;
+      max-height: none;
+    }
+    .dx-app-shell .kit-cmd-item {
+      padding: 11px 12px;
+      font-size: 0.9rem;
+    }
+    .dx-app-shell .kit-cmd-kbd-hints {
+      display: none;
     }
     .dx-app-shell .dx-mobile-bottom-nav {
       position: fixed;
@@ -2258,6 +2497,16 @@
     .dx-app-shell .dx-version-badge,
     .dx-app-shell .dx-version-wrap {
       display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dx-app-shell .kit-cmd-backdrop,
+    .dx-app-shell .kit-cmd-dialog,
+    .dx-app-shell .dx-sheet-backdrop,
+    .dx-app-shell .dx-bottom-sheet,
+    .dx-app-shell .dx-version-menu {
+      animation: none;
     }
   }
 }

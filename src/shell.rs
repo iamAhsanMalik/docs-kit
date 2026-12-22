@@ -1,9 +1,11 @@
 //! 3-column `dioxus-ui` documentation shell powered by conflict-free layered
 //! `kit-bridge.css` (`@layer dx-kit.*` + `@scope` demo isolation) with:
 //! - Desktop sticky navbar, multi-version dropdown, multi-language / RTL switcher,
-//!   `⌘K` Command Palette, 4 live accent dots, and 58px collapsible icon-rail sidebar
+//!   `⌘K` Command Palette (with `↑`/`↓`/`Enter` keyboard nav, auto-adapting into a
+//!   native bottom sheet on mobile), 4 live accent dots, and 58px collapsible icon-rail sidebar
+//! - Persistent theme/accent (`localStorage` + `prefers-color-scheme`) and scroll-to-top navigation
 //! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
-//!   and optional `AI / LLM` skill & `llms.txt` box
+//!   and optional `AI / LLM` skill & `llms.txt` box (plus collapsible mobile TOC)
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
 //!   and slide-up bottom sheets (`.dx-bottom-sheet`)
 //! - Automatic Previous / Next footer pager (`.dx-component-pager`)
@@ -13,12 +15,10 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
+use crate::browser;
 use crate::theme::{AccentTheme, ColorTheme};
 
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
-
-const COPY_JS: &str =
-    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
 
 #[cfg(feature = "dioxus-ui-theme")]
 fn optional_theme_stylesheet() -> Element {
@@ -426,11 +426,12 @@ pub fn DocsShell(
     /// Main documentation page content.
     children: Element,
 ) -> Element {
-    let mut theme = use_signal(|| ColorTheme::Dark);
-    let mut accent = use_signal(|| AccentTheme::Ocean);
+    let mut theme = use_signal(browser::load_theme);
+    let mut accent = use_signal(browser::load_accent);
     let mut filter_query = use_signal(String::new);
     let mut cmd_open = use_signal(|| false);
     let mut cmd_query = use_signal(String::new);
+    let mut cmd_selected_idx = use_signal(|| 0_usize);
     let mut compact_sidebar = use_signal(|| false);
     let mut mobile_sheet = use_signal(|| MobileSheet::None);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
@@ -438,6 +439,21 @@ pub fn DocsShell(
     let mut locale_menu_open = use_signal(|| false);
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
+    let mut last_active_id = use_signal(|| active_id);
+
+    // Persist theme & accent and sync root `<html data-theme>` for overscroll parity.
+    use_effect(move || {
+        browser::save_theme(*theme.read());
+    });
+    use_effect(move || {
+        browser::save_accent(*accent.read());
+    });
+
+    // Automatically scroll to the top when navigating to a different page.
+    if *last_active_id.peek() != active_id {
+        last_active_id.set(active_id);
+        browser::scroll_to_top();
+    }
 
     let l = labels.unwrap_or_default();
     let cur_theme = *theme.read();
@@ -495,8 +511,13 @@ pub fn DocsShell(
                 || item.id.to_lowercase().contains(&cq)
         })
         .collect();
-    let first_cmd_id = cmd_matches.first().map(|item| item.id);
     let cmd_match_count = cmd_matches.len();
+    let active_cmd_idx = if cmd_match_count == 0 {
+        0
+    } else {
+        (*cmd_selected_idx.read()).min(cmd_match_count - 1)
+    };
+    let active_cmd_id = cmd_matches.get(active_cmd_idx).map(|item| item.id);
 
     let collapsed_snapshot = collapsed_groups.read().clone();
 
@@ -654,9 +675,29 @@ pub fn DocsShell(
                 {
                     evt.prevent_default();
                     let next = !*cmd_open.read();
+                    if next {
+                        cmd_query.set(String::new());
+                        cmd_selected_idx.set(0);
+                        mobile_sheet.set(MobileSheet::None);
+                        version_menu_open.set(false);
+                        locale_menu_open.set(false);
+                    }
                     cmd_open.set(next);
                 }
             },
+
+            a { class: "kit-skip-link", href: "#dx-main-content", "Skip to content" }
+
+            if is_ver_open || is_loc_open {
+                div {
+                    class: "kit-dropdown-backdrop",
+                    "aria-hidden": "true",
+                    onclick: move |_| {
+                        version_menu_open.set(false);
+                        locale_menu_open.set(false);
+                    },
+                }
+            }
 
             header { class: "dx-preview-navbar",
                 div { class: "dx-navbar-inner",
@@ -769,6 +810,9 @@ pub fn DocsShell(
                             title: "Search docs (Command K)",
                             onclick: move |_| {
                                 cmd_query.set(String::new());
+                                cmd_selected_idx.set(0);
+                                version_menu_open.set(false);
+                                locale_menu_open.set(false);
                                 cmd_open.set(true);
                             },
                             span { class: "dx-search-trigger-left",
@@ -950,6 +994,7 @@ pub fn DocsShell(
                         "aria-modal": "true",
                         "aria-label": "Search documentation",
                         onclick: move |evt| evt.stop_propagation(),
+                        div { class: "kit-cmd-handle", "aria-hidden": "true" }
                         div { class: "kit-cmd-head",
                             svg {
                                 width: "15",
@@ -970,14 +1015,38 @@ pub fn DocsShell(
                                 autofocus: true,
                                 placeholder: "{l.palette_placeholder}",
                                 value: "{cmd_query}",
-                                oninput: move |evt| cmd_query.set(evt.value()),
+                                oninput: move |evt| {
+                                    cmd_query.set(evt.value());
+                                    cmd_selected_idx.set(0);
+                                },
                                 onkeydown: move |evt| {
-                                    if evt.key() == Key::Named(NamedKey::Enter) {
-                                        if let Some(id) = first_cmd_id {
+                                    match evt.key() {
+                                        Key::Named(NamedKey::ArrowDown) => {
                                             evt.prevent_default();
-                                            on_select.call(id);
-                                            cmd_open.set(false);
+                                            if cmd_match_count > 0 {
+                                                let next = (active_cmd_idx + 1) % cmd_match_count;
+                                                cmd_selected_idx.set(next);
+                                            }
                                         }
+                                        Key::Named(NamedKey::ArrowUp) => {
+                                            evt.prevent_default();
+                                            if cmd_match_count > 0 {
+                                                let prev = if active_cmd_idx == 0 {
+                                                    cmd_match_count - 1
+                                                } else {
+                                                    active_cmd_idx - 1
+                                                };
+                                                cmd_selected_idx.set(prev);
+                                            }
+                                        }
+                                        Key::Named(NamedKey::Enter) => {
+                                            if let Some(id) = active_cmd_id {
+                                                evt.prevent_default();
+                                                on_select.call(id);
+                                                cmd_open.set(false);
+                                            }
+                                        }
+                                        _ => {}
                                     }
                                 },
                             }
@@ -988,20 +1057,33 @@ pub fn DocsShell(
                                 "Esc"
                             }
                         }
-                        div { class: "kit-cmd-list",
-                            for item in cmd_matches.iter() {
+                        div { class: "kit-cmd-list", role: "listbox", "aria-label": "Search results",
+                            for (idx, item) in cmd_matches.iter().enumerate() {
                                 {
                                     let id = item.id;
+                                    let is_selected = idx == active_cmd_idx;
                                     rsx! {
                                         button {
                                             key: "cmd-{id}",
                                             r#type: "button",
-                                            class: "kit-cmd-item",
+                                            role: "option",
+                                            "aria-selected": if is_selected { "true" } else { "false" },
+                                            class: if is_selected {
+                                                "kit-cmd-item kit-cmd-item--active"
+                                            } else {
+                                                "kit-cmd-item"
+                                            },
+                                            onmouseenter: move |_| cmd_selected_idx.set(idx),
                                             onclick: move |_| {
                                                 on_select.call(id);
                                                 cmd_open.set(false);
                                             },
-                                            span { "{item.label}" }
+                                            span { class: "kit-cmd-item-main",
+                                                span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
+                                                    {sidebar_item_icon(id)}
+                                                }
+                                                span { "{item.label}" }
+                                            }
                                             span { class: "kit-cmd-group", "{item.group}" }
                                         }
                                     }
@@ -1013,7 +1095,7 @@ pub fn DocsShell(
                         }
                         div { class: "kit-cmd-footer",
                             span { "{cmd_match_count} results" }
-                            span { "↵ open · esc close" }
+                            span { class: "kit-cmd-kbd-hints", "↑↓ navigate · ↵ open · esc close" }
                         }
                     }
                 }
@@ -1132,6 +1214,35 @@ pub fn DocsShell(
                                         }
                                     }
                                 }
+                                if ai_skill_cmd.is_some() || llms_txt_url.is_some() {
+                                    div { class: "dx-sheet-section-label", "{l.ai_resources}" }
+                                    div { class: "dx-sheet-option-grid",
+                                        if let Some(cmd) = ai_skill_cmd {
+                                            button {
+                                                r#type: "button",
+                                                class: if skill_copied { "dx-sheet-option-btn kit-copy-btn--copied" } else { "dx-sheet-option-btn" },
+                                                onclick: move |_| {
+                                                    browser::copy_text(cmd);
+                                                    copied_skill.set(true);
+                                                    spawn(async move {
+                                                        browser::sleep_ms(1800).await;
+                                                        copied_skill.set(false);
+                                                    });
+                                                },
+                                                if skill_copied { "Skill Copied ✓" } else { "Copy AI Skill" }
+                                            }
+                                        }
+                                        if let Some(url) = llms_txt_url {
+                                            a {
+                                                class: "dx-sheet-option-btn",
+                                                href: "{url}",
+                                                target: "_blank",
+                                                rel: "noopener noreferrer",
+                                                "llms.txt ↗"
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1143,8 +1254,29 @@ pub fn DocsShell(
                 aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
                     {render_sidebar_nav(false)}
                 }
-                main { class: "kit-main dx-docs-content",
+                main { id: "dx-main-content", class: "kit-main dx-docs-content",
                     div { class: "kit-main-inner",
+                        if !toc_items.is_empty() {
+                            details { class: "kit-mobile-toc",
+                                summary { class: "kit-mobile-toc-summary",
+                                    span { "{l.on_this_page}" }
+                                    svg {
+                                        width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        polyline { points: "6 9 12 15 18 9" }
+                                    }
+                                }
+                                ul { class: "kit-mobile-toc-list",
+                                    for item in toc_items.iter() {
+                                        li { key: "mtoc-{item.id}",
+                                            a { class: "kit-toc-link", href: "#{item.id}", "{item.label}" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         {children}
 
                         if prev_entry.is_some() || next_entry.is_some() {
@@ -1194,9 +1326,15 @@ pub fn DocsShell(
                                 class: if install_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
                                 title: if install_copied { "Copied!" } else { "Copy install command" },
                                 "aria-label": "Copy install command",
-                                "data-copy-text": "{quick_install}",
-                                "onclick": COPY_JS,
-                                onclick: move |_| copied_install.set(true),
+                                "data-copied": if install_copied { "true" } else { "false" },
+                                onclick: move |_| {
+                                    browser::copy_text(quick_install);
+                                    copied_install.set(true);
+                                    spawn(async move {
+                                        browser::sleep_ms(1800).await;
+                                        copied_install.set(false);
+                                    });
+                                },
                                 if install_copied {
                                     svg {
                                         width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
@@ -1239,10 +1377,16 @@ pub fn DocsShell(
                                         r#type: "button",
                                         class: if skill_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
                                         title: "Copy one-click AI skill install command",
-                                        "data-copy-text": "{cmd}",
-                                        "onclick": COPY_JS,
-                                        onclick: move |_| copied_skill.set(true),
-                                        if skill_copied { "Copied" } else { "Copy" }
+                                        "data-copied": if skill_copied { "true" } else { "false" },
+                                        onclick: move |_| {
+                                            browser::copy_text(cmd);
+                                            copied_skill.set(true);
+                                            spawn(async move {
+                                                browser::sleep_ms(1800).await;
+                                                copied_skill.set(false);
+                                            });
+                                        },
+                                        if skill_copied { "Copied ✓" } else { "Copy" }
                                     }
                                 }
                             }
@@ -1335,6 +1479,7 @@ pub fn DocsShell(
                     onclick: move |_| {
                         mobile_sheet.set(MobileSheet::None);
                         cmd_query.set(String::new());
+                        cmd_selected_idx.set(0);
                         cmd_open.set(!is_cmd);
                     },
                     svg {

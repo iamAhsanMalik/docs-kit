@@ -25,11 +25,12 @@ jobs:
       - uses: DioxusLabs/dioxus-ci/actions/install-dioxus-cli@v0.1.0
         with:
           version: 0.7.9
-      - name: Verify library crate across feature matrix
+      - name: Verify library crate across feature & target matrix
         run: |
           cargo check --no-default-features
           cargo check --all-targets
           cargo check --all-features
+          cargo check --target wasm32-unknown-unknown
       - name: Verify CSS isolation invariants
         run: |
           grep -q '@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell;' assets/kit-bridge.css
