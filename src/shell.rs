@@ -267,7 +267,7 @@ fn sidebar_item_icon(id: &str) -> Element {
                 path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
             }
         },
-        s if s.contains("markdown") || s.contains("prose") => rsx! {
+        s if s.contains("markdown") || s.contains("prose") || s.contains("mdx") => rsx! {
             svg {
                 width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
                 stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
@@ -557,10 +557,10 @@ pub fn DocsShell(
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
     let mut version_menu_open = use_signal(|| false);
     let mut version_query = use_signal(String::new);
-    let mut version_selected_idx = use_signal(|| 0_usize);
+    let mut version_focused_idx = use_signal(|| None::<usize>);
     let mut locale_menu_open = use_signal(|| false);
     let mut locale_query = use_signal(String::new);
-    let mut locale_selected_idx = use_signal(|| 0_usize);
+    let mut locale_focused_idx = use_signal(|| None::<usize>);
     let mut announcement_dismissed = use_signal(|| false);
     let mut copied_install = use_signal(|| false);
     let mut copied_skill = use_signal(|| false);
@@ -678,7 +678,7 @@ pub fn DocsShell(
     let is_rtl = cur_locale.map(|loc| loc.rtl).unwrap_or(false);
     let html_lang = cur_locale.map(|loc| loc.code).unwrap_or("en");
 
-    // Desktop combobox filtered lists + keyboard focus tracking
+    // Desktop combobox filtered lists + clean Option<usize> keyboard/hover focus tracking
     let desktop_versions: Vec<VersionOption> = versions
         .iter()
         .copied()
@@ -690,12 +690,12 @@ pub fn DocsShell(
         })
         .collect();
     let desktop_ver_count = desktop_versions.len();
-    let active_ver_idx = if desktop_ver_count == 0 {
-        0
-    } else {
-        (*version_selected_idx.read()).min(desktop_ver_count - 1)
-    };
-    let active_desktop_ver_id = desktop_versions.get(active_ver_idx).map(|v| v.id);
+    let active_ver_focus = (*version_focused_idx.read())
+        .filter(|_| desktop_ver_count > 0)
+        .map(|i| i.min(desktop_ver_count - 1));
+    let active_desktop_ver_id = desktop_versions
+        .get(active_ver_focus.unwrap_or(0))
+        .map(|v| v.id);
 
     let desktop_locales: Vec<LocaleOption> = locales
         .iter()
@@ -708,12 +708,12 @@ pub fn DocsShell(
         })
         .collect();
     let desktop_loc_count = desktop_locales.len();
-    let active_loc_idx = if desktop_loc_count == 0 {
-        0
-    } else {
-        (*locale_selected_idx.read()).min(desktop_loc_count - 1)
-    };
-    let active_desktop_loc_code = desktop_locales.get(active_loc_idx).map(|loc| loc.code);
+    let active_loc_focus = (*locale_focused_idx.read())
+        .filter(|_| desktop_loc_count > 0)
+        .map(|i| i.min(desktop_loc_count - 1));
+    let active_desktop_loc_code = desktop_locales
+        .get(active_loc_focus.unwrap_or(0))
+        .map(|loc| loc.code);
 
     // Mobile drill-down sub-sheet filtered lists
     let filtered_versions: Vec<VersionOption> = versions
@@ -1119,7 +1119,7 @@ pub fn DocsShell(
                                         let next = !*version_menu_open.read();
                                         if next {
                                             version_query.set(String::new());
-                                            version_selected_idx.set(0);
+                                            version_focused_idx.set(None);
                                         }
                                         version_menu_open.set(next);
                                     },
@@ -1153,26 +1153,31 @@ pub fn DocsShell(
                                                 autofocus: true,
                                                 value: "{version_query}",
                                                 oninput: move |evt| {
-                                                    version_query.set(evt.value());
-                                                    version_selected_idx.set(0);
+                                                    let val = evt.value();
+                                                    let has_q = !val.trim().is_empty();
+                                                    version_query.set(val);
+                                                    version_focused_idx.set(if has_q { Some(0) } else { None });
                                                 },
                                                 onkeydown: move |evt| {
                                                     match evt.key() {
                                                         Key::Named(NamedKey::ArrowDown) => {
                                                             evt.prevent_default();
                                                             if desktop_ver_count > 0 {
-                                                                version_selected_idx.set((active_ver_idx + 1) % desktop_ver_count);
+                                                                let next = match active_ver_focus {
+                                                                    Some(i) => (i + 1) % desktop_ver_count,
+                                                                    None => 0,
+                                                                };
+                                                                version_focused_idx.set(Some(next));
                                                             }
                                                         }
                                                         Key::Named(NamedKey::ArrowUp) => {
                                                             evt.prevent_default();
                                                             if desktop_ver_count > 0 {
-                                                                let prev = if active_ver_idx == 0 {
-                                                                    desktop_ver_count - 1
-                                                                } else {
-                                                                    active_ver_idx - 1
+                                                                let prev = match active_ver_focus {
+                                                                    Some(0) | None => desktop_ver_count - 1,
+                                                                    Some(i) => i - 1,
                                                                 };
-                                                                version_selected_idx.set(prev);
+                                                                version_focused_idx.set(Some(prev));
                                                             }
                                                         }
                                                         Key::Named(NamedKey::Enter) => {
@@ -1181,6 +1186,7 @@ pub fn DocsShell(
                                                                 if let Some(cb) = on_version_change {
                                                                     cb.call(vid);
                                                                 }
+                                                                version_focused_idx.set(None);
                                                                 version_menu_open.set(false);
                                                             }
                                                         }
@@ -1194,27 +1200,31 @@ pub fn DocsShell(
                                             class: "dx-combobox-list",
                                             role: "listbox",
                                             "aria-label": "Documentation versions",
+                                            onmouseleave: move |_| version_focused_idx.set(None),
                                             for (idx, ver) in desktop_versions.iter().enumerate() {
                                                 {
                                                     let vid = ver.id;
                                                     let is_cur = vid == cur_ver_id;
-                                                    let is_foc = idx == active_ver_idx;
+                                                    let is_foc = active_ver_focus == Some(idx);
+                                                    let opt_cls = match (is_cur, is_foc) {
+                                                        (true, true) => "dx-version-option dx-version-option-selected dx-version-option-focused",
+                                                        (true, false) => "dx-version-option dx-version-option-selected",
+                                                        (false, true) => "dx-version-option dx-version-option-focused",
+                                                        (false, false) => "dx-version-option",
+                                                    };
                                                     rsx! {
                                                         button {
                                                             key: "{vid}",
                                                             r#type: "button",
                                                             role: "option",
                                                             "aria-selected": if is_cur { "true" } else { "false" },
-                                                            class: if is_cur || is_foc {
-                                                                "dx-version-option dx-version-option-active"
-                                                            } else {
-                                                                "dx-version-option"
-                                                            },
-                                                            onmouseenter: move |_| version_selected_idx.set(idx),
+                                                            class: "{opt_cls}",
+                                                            onmouseenter: move |_| version_focused_idx.set(Some(idx)),
                                                             onclick: move |_| {
                                                                 if let Some(cb) = on_version_change {
                                                                     cb.call(vid);
                                                                 }
+                                                                version_focused_idx.set(None);
                                                                 version_menu_open.set(false);
                                                             },
                                                             span { class: "dx-combobox-opt-main",
@@ -1352,7 +1362,7 @@ pub fn DocsShell(
                                         let next = !*locale_menu_open.read();
                                         if next {
                                             locale_query.set(String::new());
-                                            locale_selected_idx.set(0);
+                                            locale_focused_idx.set(None);
                                         }
                                         locale_menu_open.set(next);
                                     },
@@ -1388,26 +1398,31 @@ pub fn DocsShell(
                                                 autofocus: true,
                                                 value: "{locale_query}",
                                                 oninput: move |evt| {
-                                                    locale_query.set(evt.value());
-                                                    locale_selected_idx.set(0);
+                                                    let val = evt.value();
+                                                    let has_q = !val.trim().is_empty();
+                                                    locale_query.set(val);
+                                                    locale_focused_idx.set(if has_q { Some(0) } else { None });
                                                 },
                                                 onkeydown: move |evt| {
                                                     match evt.key() {
                                                         Key::Named(NamedKey::ArrowDown) => {
                                                             evt.prevent_default();
                                                             if desktop_loc_count > 0 {
-                                                                locale_selected_idx.set((active_loc_idx + 1) % desktop_loc_count);
+                                                                let next = match active_loc_focus {
+                                                                    Some(i) => (i + 1) % desktop_loc_count,
+                                                                    None => 0,
+                                                                };
+                                                                locale_focused_idx.set(Some(next));
                                                             }
                                                         }
                                                         Key::Named(NamedKey::ArrowUp) => {
                                                             evt.prevent_default();
                                                             if desktop_loc_count > 0 {
-                                                                let prev = if active_loc_idx == 0 {
-                                                                    desktop_loc_count - 1
-                                                                } else {
-                                                                    active_loc_idx - 1
+                                                                let prev = match active_loc_focus {
+                                                                    Some(0) | None => desktop_loc_count - 1,
+                                                                    Some(i) => i - 1,
                                                                 };
-                                                                locale_selected_idx.set(prev);
+                                                                locale_focused_idx.set(Some(prev));
                                                             }
                                                         }
                                                         Key::Named(NamedKey::Enter) => {
@@ -1416,6 +1431,7 @@ pub fn DocsShell(
                                                                 if let Some(cb) = on_locale_change {
                                                                     cb.call(code);
                                                                 }
+                                                                locale_focused_idx.set(None);
                                                                 locale_menu_open.set(false);
                                                             }
                                                         }
@@ -1429,27 +1445,31 @@ pub fn DocsShell(
                                             class: "dx-combobox-list",
                                             role: "listbox",
                                             "aria-label": "Languages",
+                                            onmouseleave: move |_| locale_focused_idx.set(None),
                                             for (idx, loc) in desktop_locales.iter().enumerate() {
                                                 {
                                                     let code = loc.code;
                                                     let is_cur = cur_locale.is_some_and(|c| c.code == code);
-                                                    let is_foc = idx == active_loc_idx;
+                                                    let is_foc = active_loc_focus == Some(idx);
+                                                    let opt_cls = match (is_cur, is_foc) {
+                                                        (true, true) => "dx-version-option dx-version-option-selected dx-version-option-focused",
+                                                        (true, false) => "dx-version-option dx-version-option-selected",
+                                                        (false, true) => "dx-version-option dx-version-option-focused",
+                                                        (false, false) => "dx-version-option",
+                                                    };
                                                     rsx! {
                                                         button {
                                                             key: "{code}",
                                                             r#type: "button",
                                                             role: "option",
                                                             "aria-selected": if is_cur { "true" } else { "false" },
-                                                            class: if is_cur || is_foc {
-                                                                "dx-version-option dx-version-option-active"
-                                                            } else {
-                                                                "dx-version-option"
-                                                            },
-                                                            onmouseenter: move |_| locale_selected_idx.set(idx),
+                                                            class: "{opt_cls}",
+                                                            onmouseenter: move |_| locale_focused_idx.set(Some(idx)),
                                                             onclick: move |_| {
                                                                 if let Some(cb) = on_locale_change {
                                                                     cb.call(code);
                                                                 }
+                                                                locale_focused_idx.set(None);
                                                                 locale_menu_open.set(false);
                                                             },
                                                             span { class: "dx-combobox-opt-main",

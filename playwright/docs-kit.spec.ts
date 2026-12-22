@@ -33,7 +33,7 @@ async function enterDocsMode(page: Page) {
 }
 
 test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
-  test("landing page renders hero, metrics, Built With, footer, dismissible announcement, and enters Docs + Reference", async ({
+  test("landing page renders wide hero (single-line preview chrome, equal buttons), metrics, bento grid, Built With, and enters Docs + Reference", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,9 +49,22 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await page.getByRole("button", { name: "Dismiss announcement" }).click();
     await expect(ann).toBeHidden();
 
-    // Landing sections: hero, metrics, Built With portfolio, footer
+    // Landing sections: hero, single-line PreviewWindow chrome, equal-height paired buttons
     await expect(page.locator(".kit-landing-hero")).toBeVisible();
+    const heroChromeBox = await page
+      .locator(".kit-landing-hero-preview .kit-window-chrome")
+      .boundingBox();
+    expect(heroChromeBox).not.toBeNull();
+    expect(heroChromeBox!.height).toBeLessThanOrEqual(56);
+
+    const decBox = await page.getByRole("button", { name: "- Decrement" }).boundingBox();
+    const incBox = await page.getByRole("button", { name: "+ Increment" }).boundingBox();
+    expect(decBox).not.toBeNull();
+    expect(incBox).not.toBeNull();
+    expect(Math.round(decBox!.height)).toBe(Math.round(incBox!.height));
+
     await expect(page.locator(".kit-metrics-strip .kit-metric-cell")).toHaveCount(4);
+    await expect(page.locator(".kit-bento-grid .kit-feature-card")).toHaveCount(6);
     await expect(page.locator(".kit-built-card")).toHaveCount(4);
     await expect(page.locator(".kit-footer")).toBeVisible();
 
@@ -67,27 +80,44 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(page.getByRole("heading", { name: "API & Design System Reference" })).toBeVisible();
   });
 
-  test("desktop docs layout has zero overflow, locked overscroll, unified radius tokens, and sidebar tree toggles cleanly", async ({
+  test("desktop docs layout has consistent tight side gaps in both normal and collapsed sidebar modes", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await waitForShellReady(page);
     await enterDocsMode(page);
 
-    const layout = await page.evaluate(() => {
-      const shell = document.querySelector(".dx-app-shell")!;
-      const cs = getComputedStyle(shell);
-      return {
-        overflow: document.documentElement.scrollWidth - window.innerWidth,
-        overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
-        radiusMd: cs.getPropertyValue("--kit-radius-md").trim(),
-        radiusLg: cs.getPropertyValue("--kit-radius-lg").trim(),
-      };
-    });
-    expect(layout.overflow).toBeLessThanOrEqual(0);
-    expect(layout.overscroll).toBe("none");
-    expect(layout.radiusMd).toBe("8px");
-    expect(layout.radiusLg).toBe("12px");
+    const measureGaps = () =>
+      page.evaluate(() => {
+        const main = document.querySelector(".kit-main")!.getBoundingClientRect();
+        const inner = document.querySelector(".kit-main-inner")!.getBoundingClientRect();
+        const shell = document.querySelector(".dx-app-shell")!;
+        const cs = getComputedStyle(shell);
+        return {
+          leftGap: Math.round(inner.left - main.left),
+          rightGap: Math.round(main.right - inner.right),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
+          radiusMd: cs.getPropertyValue("--kit-radius-md").trim(),
+          radiusLg: cs.getPropertyValue("--kit-radius-lg").trim(),
+        };
+      });
+
+    const normal = await measureGaps();
+    expect(normal.overflow).toBeLessThanOrEqual(0);
+    expect(normal.overscroll).toBe("none");
+    expect(normal.radiusMd).toBe("8px");
+    expect(normal.radiusLg).toBe("12px");
+    expect(normal.leftGap).toBeLessThanOrEqual(40);
+    expect(normal.rightGap).toBeLessThanOrEqual(40);
+
+    // Collapse sidebar and verify side gaps stay identical (no giant empty void)
+    await page.locator(".dx-sidebar-compact-btn").click();
+    await expect(page.locator(".dx-docs-layout")).toHaveClass(/dx-docs-layout-compact/);
+    const compact = await measureGaps();
+    expect(compact.leftGap).toBe(normal.leftGap);
+    expect(compact.rightGap).toBe(normal.rightGap);
+    await page.locator(".dx-sidebar-compact-btn").click();
 
     // Collapse and re-expand a parent sidebar group
     const firstGroupBtn = page.locator(".dx-sidebar-cat-btn").first();
@@ -105,7 +135,7 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(filter).toHaveValue("");
   });
 
-  test("desktop Version and Language comboboxes support live search + Enter selection", async ({
+  test("desktop Version and Language comboboxes support live search + Enter selection with zero stuck hover state", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -119,6 +149,11 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await verInput.fill("0.1");
     await verInput.press("Enter");
     await expect(verTrigger).toContainText("v0.1.0");
+
+    // Re-open and verify v0.2.0 does NOT appear hovered/focused when v0.1.0 is selected
+    await verTrigger.click();
+    await expect(page.locator("#dx-version-listbox .dx-version-option-focused")).toHaveCount(0);
+    await page.keyboard.press("Escape");
 
     // Searchable Language combobox (switch to Urdu RTL)
     const locTrigger = page.getByTestId("desktop-locale-trigger");
