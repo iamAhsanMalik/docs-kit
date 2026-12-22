@@ -3,10 +3,10 @@
 //! Bundles conflict-free layered `dioxus-ui` stylesheets with a zero-`document::eval`
 //! 3-column [`shell::DocsShell`] (supporting optional landing-page mode, custom branding,
 //! top-bar navigation, right-rail sponsor/promo cards, searchable multi-version &
-//! multi-language/RTL comboboxes, live TOC scroll-spy, `⌘K` search with mobile
-//! bottom-sheet adaptation, and AI skill / `llms.txt` resources), [`markdown`] typed
-//! prose/IR renderer, [`landing`] blocks, [`hero::DocsHero`], GPUI [`window::PreviewWindow`],
-//! [`showcase::ShowcaseGrid`], and rich documentation primitives in [`docs`] and [`tables`].
+//! multi-language/RTL comboboxes, `⌘K` search with mobile bottom-sheet adaptation, and
+//! AI skill / `llms.txt` resources), typed [`markdown`] prose rendering, [`landing`] blocks,
+//! [`hero::DocsHero`], GPUI [`window::PreviewWindow`], [`showcase::ShowcaseGrid`], and
+//! editorial documentation primitives in [`docs`] and [`tables`].
 
 #![warn(missing_docs)]
 
@@ -33,7 +33,7 @@ pub mod prelude {
         MetricItem, MetricStrip,
     };
     pub use crate::markdown::{
-        DocBlock, DocCodeBlock, DocCodeTab, DocHeading, DocPage, DocStep, MarkdownPage,
+        CodeBlockData, DocBlock, MarkdownDoc, MarkdownPage, SlotRenderer, StepBlock,
     };
     pub use crate::shell::{
         Announcement, DocsShell, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode,

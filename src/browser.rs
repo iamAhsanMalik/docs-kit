@@ -1,6 +1,6 @@
 //! Typed browser utilities for clipboard copy, global keyboard shortcuts,
-//! TOC scroll-spy, theme/accent persistence, focus management, scroll restoration,
-//! and async UI timers — strictly zero `document::eval`.
+//! scroll-spy TOC tracking, theme/accent persistence, focus management,
+//! scroll restoration, and async timers — zero `document::eval`.
 
 use crate::theme::{AccentTheme, ColorTheme};
 
@@ -46,8 +46,7 @@ pub struct GlobalKeyGuard(#[allow(dead_code)] std::rc::Rc<GlobalKeyGuardInner>);
 #[derive(Clone)]
 pub struct GlobalKeyGuard;
 
-/// Attaches a global `window` `keydown` listener for `⌘K` / `Ctrl+K` and `Escape`
-/// so shortcuts work immediately anywhere on the page without needing focus inside the shell.
+/// Attaches a global `window` `keydown` listener for `⌘K` / `Ctrl+K` and `Escape`.
 #[cfg(target_arch = "wasm32")]
 pub fn register_global_shortcuts(
     mut on_shortcut: impl FnMut(GlobalShortcut) + 'static,
@@ -103,55 +102,55 @@ impl Drop for ScrollSpyGuardInner {
     }
 }
 
-/// Cloneable RAII guard that removes the `window` scroll-spy listener on drop.
+/// Cloneable RAII guard that cleans up the scroll-spy listener on page switch or unmount.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone)]
 pub struct ScrollSpyGuard(#[allow(dead_code)] std::rc::Rc<ScrollSpyGuardInner>);
 
-/// No-op cloneable scroll-spy guard on non-WASM targets.
+/// No-op scroll-spy guard on non-WASM targets.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone)]
 pub struct ScrollSpyGuard;
 
-/// Tracks which heading in `heading_ids` is currently active near the top of
-/// the viewport and invokes `on_active` whenever the active heading changes.
+/// Watches page scroll position and reports the active heading ID for TOC highlighting.
 #[cfg(target_arch = "wasm32")]
-pub fn observe_toc_headings(
-    heading_ids: Vec<&'static str>,
+pub fn register_scroll_spy(
+    ids: Vec<&'static str>,
     mut on_active: impl FnMut(&'static str) + 'static,
 ) -> Option<ScrollSpyGuard> {
     use wasm_bindgen::{closure::Closure, JsCast};
 
-    if heading_ids.is_empty() {
+    if ids.len() < 2 {
         return None;
     }
 
     let window = web_sys::window()?;
-    let win_clone = window.clone();
+    let win_ref = window.clone();
     let mut last_active: Option<&'static str> = None;
 
     let closure = Closure::<dyn FnMut(web_sys::Event)>::new(move |_evt: web_sys::Event| {
-        let Some(document) = win_clone.document() else {
+        let Some(doc) = win_ref.document() else {
             return;
         };
-        let mut current = heading_ids[0];
-        for &id in &heading_ids {
-            if let Some(el) = document.get_element_by_id(id) {
-                if el.get_bounding_client_rect().top() <= 116.0 {
+
+        let mut current = ids[0];
+        for &id in &ids {
+            if let Some(el) = doc.get_element_by_id(id) {
+                if el.get_bounding_client_rect().top() <= 130.0 {
                     current = id;
+                } else {
+                    break;
                 }
             }
         }
+
         if last_active != Some(current) {
             last_active = Some(current);
             on_active(current);
         }
     });
 
-    let _ = window.add_event_listener_with_callback(
-        "scroll",
-        closure.as_ref().unchecked_ref(),
-    );
+    let _ = window.add_event_listener_with_callback("scroll", closure.as_ref().unchecked_ref());
 
     Some(ScrollSpyGuard(std::rc::Rc::new(ScrollSpyGuardInner {
         window,
@@ -161,8 +160,8 @@ pub fn observe_toc_headings(
 
 /// No-op scroll-spy registration on non-WASM targets.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn observe_toc_headings(
-    _heading_ids: Vec<&'static str>,
+pub fn register_scroll_spy(
+    _ids: Vec<&'static str>,
     _on_active: impl FnMut(&'static str) + 'static,
 ) -> Option<ScrollSpyGuard> {
     None
@@ -289,9 +288,7 @@ pub fn load_theme() -> ColorTheme {
     ColorTheme::Dark
 }
 
-/// Persists `theme` to `localStorage` and syncs `<html data-theme>`, root
-/// `background-color`, `color`, and `color-scheme` so overscroll / scrollbars
-/// never flash dark in Light Mode.
+/// Persists `theme` to `localStorage` and syncs `<html data-theme>` and root canvas colors.
 #[cfg(target_arch = "wasm32")]
 pub fn save_theme(theme: ColorTheme) {
     use wasm_bindgen::JsCast;
