@@ -444,6 +444,13 @@
     flex-wrap: nowrap;
   }
 
+  /* Match landing navbar width and side padding to hero & footer */
+  .dx-app-shell[data-layout="landing"] .dx-navbar-inner {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 3vw, 44px);
+  }
+
   .dx-app-shell .dx-navbar-primary {
     display: flex;
     align-items: center;
@@ -469,7 +476,7 @@
     align-items: center;
     gap: 8px;
     height: 30px;
-    padding: 0 6px 0 2px;
+    padding: 0 6px 0 0;
     border-radius: var(--kit-radius-md);
     background: transparent;
     border: 0;
@@ -3589,6 +3596,9 @@
       padding: 0 12px;
       gap: 6px;
       flex-wrap: nowrap;
+    }
+    .dx-app-shell[data-layout="landing"] .dx-navbar-inner {
+      padding: 0 14px;
     }
     .dx-app-shell .dx-docs-layout,
     .dx-app-shell .dx-docs-layout.dx-docs-layout-compact {

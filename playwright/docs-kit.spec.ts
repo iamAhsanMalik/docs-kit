@@ -33,15 +33,29 @@ async function enterDocsMode(page: Page) {
 }
 
 test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
-  test("landing page renders wide hero (single-line preview chrome, equal buttons), metrics, bento grid, Built With, and enters Docs + Reference", async ({
+  test("landing page aligns navbar with boxed hero/footer and expands navbar to full width in Docs mode", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await waitForShellReady(page);
 
     const shell = page.locator(".dx-app-shell");
     await expect(shell).toHaveAttribute("data-layout", "landing");
     await expect(page).toHaveTitle(/dx-docs-kit/);
+
+    // Landing navbar inner container matches hero & footer container edges
+    const landingAlign = await page.evaluate(() => {
+      const nav = document.querySelector(".dx-navbar-inner")!.getBoundingClientRect();
+      const body = document.querySelector(".kit-landing-inner")!.getBoundingClientRect();
+      return {
+        leftDiff: Math.abs(Math.round(nav.left - body.left)),
+        rightDiff: Math.abs(Math.round(nav.right - body.right)),
+        navWidth: Math.round(nav.width),
+      };
+    });
+    expect(landingAlign.leftDiff).toBeLessThanOrEqual(1);
+    expect(landingAlign.rightDiff).toBeLessThanOrEqual(1);
+    expect(landingAlign.navWidth).toBeLessThanOrEqual(1520);
 
     // Dismissible announcement bar
     const ann = page.locator(".kit-announcement");
@@ -68,11 +82,16 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(page.locator(".kit-built-card")).toHaveCount(4);
     await expect(page.locator(".kit-footer")).toBeVisible();
 
-    // Enter 3-column Docs mode and verify dynamic page title, topic jump bar, and right-rail promo card
+    // Enter 3-column Docs mode and verify navbar expands to full width
     await enterDocsMode(page);
     await expect(page).toHaveTitle("Overview — dx-docs-kit");
     await expect(page.locator(".kit-topic-bar")).toBeVisible();
     await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
+
+    const docsNavWidth = await page.evaluate(() =>
+      Math.round(document.querySelector(".dx-navbar-inner")!.getBoundingClientRect().width)
+    );
+    expect(docsNavWidth).toBe(1920);
 
     // Open full API Reference page from top nav
     await page.locator(".dx-navbar-nav button", { hasText: "Reference" }).click();
