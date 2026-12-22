@@ -24,12 +24,47 @@ async function waitForShellReady(page: Page) {
   });
 }
 
-test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
-  test("desktop layout has zero horizontal overflow, locked overscroll, and sidebar tree toggles cleanly", async ({
+async function enterDocsMode(page: Page) {
+  await page.getByRole("button", { name: "Read the Docs →" }).click();
+  await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-layout", "docs");
+  await expect(page.locator(".dx-docs-sidebar")).toBeVisible();
+}
+
+test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
+  test("landing page renders hero, metrics, Built With, footer, dismissible announcement, and enters Docs", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await waitForShellReady(page);
+
+    const shell = page.locator(".dx-app-shell");
+    await expect(shell).toHaveAttribute("data-layout", "landing");
+    await expect(page).toHaveTitle(/dx-docs-kit/);
+
+    // Dismissible announcement bar
+    const ann = page.locator(".kit-announcement");
+    await expect(ann).toBeVisible();
+    await page.getByRole("button", { name: "Dismiss announcement" }).click();
+    await expect(ann).toBeHidden();
+
+    // Landing sections: hero, metrics, Built With portfolio, footer
+    await expect(page.locator(".kit-landing-hero")).toBeVisible();
+    await expect(page.locator(".kit-metrics-strip .kit-metric-cell")).toHaveCount(4);
+    await expect(page.locator(".kit-built-card")).toHaveCount(4);
+    await expect(page.locator(".kit-footer")).toBeVisible();
+
+    // Enter 3-column Docs mode and verify dynamic page title + right-rail promo card
+    await enterDocsMode(page);
+    await expect(page).toHaveTitle("Overview — dx-docs-kit");
+    await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
+  });
+
+  test("desktop docs layout has zero overflow, locked overscroll, and sidebar tree toggles cleanly", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+    await enterDocsMode(page);
 
     const layout = await page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -114,7 +149,6 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await page.getByTestId("toggle-theme").click();
     await expect(shell).toHaveAttribute("data-theme", "light");
 
-    // Verify root html/body canvas matches Light Mode (no black overscroll bar)
     const rootBg = await page.evaluate(() => ({
       htmlBg: getComputedStyle(document.documentElement).backgroundColor,
       bodyBg: getComputedStyle(document.body).backgroundColor,
@@ -157,6 +191,7 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     page,
   }) => {
     await waitForShellReady(page);
+    await enterDocsMode(page);
 
     await page.locator(".dx-docs-sidebar-link", { hasText: "CSS Isolation" }).click();
     const demoCard = page.locator("[data-dx-demo-boundary] .hostile-demo-card");
@@ -220,21 +255,29 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(shell).toHaveAttribute("lang", "ur");
   });
 
-  test("WCAG 2.1 AA accessibility passes in dark and light themes", async ({ page }) => {
+  test("WCAG 2.1 AA accessibility passes on Landing and Docs in dark and light themes", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await waitForShellReady(page);
 
-    const darkResults = await new AxeBuilder({ page })
+    const landingDark = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-    expect(darkResults.violations).toEqual([]);
+    expect(landingDark.violations).toEqual([]);
+
+    await enterDocsMode(page);
+    const docsDark = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(docsDark.violations).toEqual([]);
 
     await page.getByTestId("toggle-theme").click();
     await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
 
-    const lightResults = await new AxeBuilder({ page })
+    const docsLight = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-    expect(lightResults.violations).toEqual([]);
+    expect(docsLight.violations).toEqual([]);
   });
 });

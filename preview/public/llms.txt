@@ -1,40 +1,36 @@
 # dx-docs-kit
 
-> Conflict-free Dioxus 0.8 documentation design system based on `dioxus-ui`. Ships a 3-column Linear/Vercel Geist `DocsShell`, `@layer dx-kit.*` + `@scope` CSS demo isolation, multi-version & multi-language/RTL switchers with scalable mobile drill-down sheets, filterable `ShowcaseGrid`, GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), typed WASM clipboard copy with auto-reset, theme persistence, and zero `document::eval`.
+> Conflict-free Dioxus 0.8 documentation & landing page engine based on `dioxus-ui`. Ships optional `ShellMode::Landing` marketing pages, full branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`), custom `top_nav`, dismissible `Announcement`, right-rail `RailPromo` sponsor card, `BuiltWithGrid` portfolio, `DocsFooter`, `@layer dx-kit.*` + `@scope` CSS demo isolation, searchable Version & Language/RTL comboboxes (desktop + mobile), GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` + edge-to-edge fullscreen), and a 10-line reusable GitHub Pages CI workflow.
 
 ## Primary Resources
-- [Live Documentation](https://iamahsanmalik.github.io/docs-kit/): Interactive preview, live RTL/version switcher, and hostile-CSS isolation proof
-- [AI Agent Skill (SKILL.md)](https://iamahsanmalik.github.io/docs-kit/SKILL.md): Complete setup, component reference, and GitHub Pages CI recipe
-- [GitHub Repository](https://github.com/iamAhsanMalik/docs-kit): Source crate, preview app, and Playwright test suite
+- [Live Documentation & Landing](https://iamahsanmalik.github.io/docs-kit/): Interactive landing page, 3-column docs, live RTL/version comboboxes, and hostile-CSS isolation proof
+- [One-Command Scaffolder (init.sh)](https://iamahsanmalik.github.io/docs-kit/init.sh): Scaffolds `preview/` + `.github/workflows/pages.yml` in one command
+- [AI Agent Skill (SKILL.md)](https://iamahsanmalik.github.io/docs-kit/SKILL.md): Full API, setup, and guardrails for AI coding agents
+- [GitHub Repository](https://github.com/iamAhsanMalik/docs-kit): Source crate, reusable workflow, preview app, and Playwright suite
 
-## One-Click AI Skill Install
+## 30-Second Setup
+```bash
+curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate
+```
+Or install the AI skill directly:
 ```bash
 curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md
 ```
 
-## Cargo Dependency & Features
-```toml
-[dependencies]
-dioxus = { version = "=0.8.0-alpha.4", git = "https://github.com/DioxusLabs/dioxus", rev = "d2a18ae3dc7a4cf51ed684e074e38590a46334ee", default-features = true, features = ["web"] }
-dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
+## Reusable GitHub Pages CI
+```yaml
+jobs:
+  pages:
+    uses: iamAhsanMalik/docs-kit/.github/workflows/reusable-pages.yml@main
+    with:
+      preview_dir: "preview"
 ```
-- `default = ["dioxus-ui-theme"]`: `dx-components-theme.css` variables + conflict-free layered `kit-bridge.css`
-- `default-features = false`: pure layered `kit-bridge.css` only (zero external theme variables)
-- `tailwind`: opt-in Tailwind v4 utilities (disabled by default to avoid consumer collisions)
-- `legacy-css`: opt-in legacy `main.css` / `linear-shell.css` / `hero.css`
 
 ## Prelude Exports (`use dx_docs_kit::prelude::*;`)
-- Shell & Navigation: `DocsShell`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
+- Shell, Branding & Marketing: `DocsShell`, `ShellMode`, `TopNavItem`, `Announcement`, `RailPromo`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
+- Landing, Portfolio & Footer: `LandingHero`, `MetricStrip`, `MetricItem`, `BuiltWithGrid`, `BuiltWithItem`, `DocsFooter`, `FooterColumn`, `FooterLink`
 - Hero & Showcase: `DocsHero`, `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`
 - Preview Chrome: `PreviewWindow` (`title`, `code`, `viewport_controls`, `iframe_src`, `iframe_height`, `on_reset`, `children`)
 - Docs Primitives: `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`
 - API Tables & Code: `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`
-- Theme: `ColorTheme`, `AccentTheme`
-- Browser Utilities (`dx_docs_kit::browser`): `copy_text`, `sleep_ms`, `scroll_to_top`, `load_theme`, `save_theme`, `load_accent`, `save_accent`
-
-## Core CSS Tokens (`assets/kit-bridge.css`)
-All styles live in `@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell;`. Element resets stop at `[data-dx-demo-boundary]` via `@scope`.
-- Surfaces: `--kit-bg`, `--kit-surface-1`, `--kit-surface-2`, `--kit-surface-3`, `--kit-surface-4`
-- Strokes & Text: `--kit-border`, `--kit-border-strong`, `--kit-fg`, `--kit-fg-2`, `--kit-fg-4`, `--kit-muted`
-- Accents: `--kit-accent`, `--kit-accent-hover`, `--kit-accent-text`, `--kit-accent-soft`, `--kit-accent-fg`
-- Typography: `--kit-mono` (`Geist Mono`), UI (`Geist`)
+- Theme & Browser (`dx_docs_kit::browser`): `ColorTheme`, `AccentTheme`, `copy_text`, `register_global_shortcuts`, `focus_selector`, `scroll_to_top`, `load_theme`, `save_theme`, `load_accent`, `save_accent`

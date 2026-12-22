@@ -1,14 +1,21 @@
 # dx-docs-kit
 
-Shared, **conflict-free** Dioxus 0.8 documentation design system based on `dioxus-ui` — engineered with CSS `@layer dx-kit.*` + `@scope` demo isolation, 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL localization with scalable mobile drill-down sheets, filterable `ShowcaseGrid`, GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), rich docs primitives, and zero `document::eval`.
+Shared, **conflict-free** Dioxus 0.8 **documentation & landing page engine** based on `dioxus-ui` — engineered with CSS `@layer dx-kit.*` + `@scope` demo isolation, optional `ShellMode::Landing` marketing pages, full branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`), custom top-bar pages, `BuiltWithGrid` portfolio showcase, right-rail sponsor/promo cards, multi-column `DocsFooter`, searchable Version & Language/RTL comboboxes (desktop + mobile), GPUI `PreviewWindow`, and a 10-line reusable GitHub Pages workflow.
 
-- **Live Docs (GitHub Pages):** https://iamahsanmalik.github.io/docs-kit/
-- **One-Click AI Skill (`SKILL.md`):** https://iamahsanmalik.github.io/docs-kit/SKILL.md
+- **Live Demo (GitHub Pages):** https://iamahsanmalik.github.io/docs-kit/
+- **One-Command Scaffolder:** https://iamahsanmalik.github.io/docs-kit/init.sh
+- **AI Skill (`SKILL.md`):** https://iamahsanmalik.github.io/docs-kit/SKILL.md
 - **LLM Index (`llms.txt`):** https://iamahsanmalik.github.io/docs-kit/llms.txt
 
-## One-Click Adoption
+## 30-Second Adoption
 
-Drop the AI skill into any repo (works with Claude Code, Cursor, Windsurf, Copilot, and Gemini CLI):
+Scaffold a full Landing + 3-column Docs site + 10-line GitHub Pages CI in any repository:
+
+```bash
+curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate
+```
+
+Or drop the AI skill into your repo (Claude Code, Cursor, Windsurf, Copilot, Gemini CLI):
 
 ```bash
 curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md
@@ -21,29 +28,38 @@ Or add the crate directly in `Cargo.toml`:
 dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
 ```
 
-## Zero-Conflict CSS Isolation
+## Reusable GitHub Pages CI (10 Lines)
 
-- **CSS Cascade Layers (`@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell`):** Every kit rule is layered so unlayered consumer demo CSS always wins automatically.
-- **Donut Scoping (`@scope (.dx-app-shell) to ([data-dx-demo-boundary])`):** Element resets stop hard at `PreviewWindow`'s live demo stage — native buttons, lists, and custom demo stylesheets stay untouched.
-- **Opt-In Cargo Features:** `dioxus-ui-theme` (on by default), `tailwind` (opt-in), and `legacy-css` (opt-in). Use `default-features = false` for pure layered `kit-bridge.css` only.
-- **Sandboxed `iframe_src` Mode:** Pass `iframe_src: Some("/demo")` to `PreviewWindow` when a demo needs full browser-level document isolation.
+Any downstream repo can deploy automatically without copying build boilerplate:
+
+```yaml
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pages:
+    uses: iamAhsanMalik/docs-kit/.github/workflows/reusable-pages.yml@main
+    with:
+      preview_dir: "preview"
+```
 
 ## Highlights
 
-- **3-Column `DocsShell`:** Sticky glass navbar, 256px sidebar with rotating SVG chevrons, connected tree guides & 58px collapsible icon rail, 960px editorial stage, sticky right rail (`ON THIS PAGE`, 1-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`, `AI & LLM READY`), `⌘K` Command Palette (with `↑`/`↓`/`Enter` & mobile bottom-sheet adaptation), and mobile 4-tab bottom sheets.
-- **Scalable Multi-Version & Multi-Language (LTR + RTL):** Scrollable navbar dropdowns on desktop and iOS/Linear-style drill-down searchable Version & Language sub-sheets on mobile — handles 20+ languages or versions cleanly with automatic `dir="rtl"` mirroring.
-- **Showcase Catalog:** Drop in `ShowcaseGrid` + `ShowcaseCard` for category-filtered, searchable visual catalogs.
-- **GPUI `PreviewWindow`:** Segmented `DEMO` / `CODE` tabs, live Desktop / Tablet (720px) / Mobile (390px) viewport switcher, `@scope` demo boundary, optional `iframe_src`, working `Copy`, `Reset`, and `Expand` / `Esc` fullscreen.
-- **Documentation Primitives:** `DocHeader` (with Copy-as-Markdown for LLMs), `Callout`, `Steps` / `Step`, `CodeTabs`, `CopyCommand`, `CardGrid`, `FeatureCard`, `PropsTable`, `PartsTable`, and `CodeBlock`.
+- **Landing + Docs in One Shell:** Toggle `ShellMode::Landing` vs `ShellMode::Docs` while sharing the exact sticky navbar, search palette, and footer. Includes `LandingHero`, `MetricStrip`, `BuiltWithGrid` portfolio, and `DocsFooter`.
+- **Full Branding & Monetization:** Custom inline SVG/image `logo`, `favicon_href`, dynamic `page_title`, `meta_description`, custom `top_nav` links, dismissible `Announcement` banner, and tasteful right-rail `RailPromo` sponsor/marketing card.
+- **Zero-Conflict CSS Isolation:** All kit rules live inside `@layer dx-kit.*` and element resets stop hard at `PreviewWindow`'s `[data-dx-demo-boundary]` via `@scope`, with opt-in `dioxus-ui-theme` / `tailwind` / `legacy-css` Cargo features and optional `iframe_src` sandboxing.
+- **Searchable Multi-Version & Multi-Language (LTR + RTL):** Keyboard-first searchable comboboxes on desktop (`↑`/`↓`/`Enter`/`Esc`) and searchable drill-down sub-sheets on mobile with automatic `dir="rtl"` mirroring.
+- **GPUI `PreviewWindow` & Docs Primitives:** `DEMO`/`CODE` tabs, Desktop/Tablet/Mobile viewport simulation, working WASM `Copy` with auto-reset, `Reset`, edge-to-edge fullscreen, `DocHeader` (Copy-as-Markdown), `Callout`, `Steps`, `CodeTabs`, `ShowcaseGrid`, `PropsTable`, and `PartsTable`.
 
-## Local Preview & Fast Playwright Tests
+## Local Preview & Playwright Suite
 
 ```bash
-cd preview
-dx serve --web
+cd preview && dx serve --web
 ```
-
-Run the Playwright E2E, mobile, CSS isolation, and WCAG 2.1 AA suite (installs Chromium once, executes in seconds against the built bundle):
 
 ```bash
 cd preview && dx bundle --web --release
