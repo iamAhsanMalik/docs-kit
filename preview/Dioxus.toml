@@ -1,0 +1,5 @@
+[application]
+name = "docs-kit-preview"
+
+[web.app]
+title = "dx-docs-kit — Dioxus Documentation Shell"

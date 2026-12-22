@@ -1,18 +1,27 @@
 # dx-docs-kit
 
-Shared Dioxus 0.8 documentation design system used across `dioxus-ui`, `dioxus-charts`, `vlc-ui`, and companion Rust/Dioxus crates.
+Shared Dioxus 0.8 documentation design system based on `dioxus-ui`, providing a 3-column Linear/Geist `DocsShell`, GPUI-style `PreviewWindow`, `DocsHero`, API reference tables (`PropsTable`, `PartsTable`, `CodeBlock`), and live Dark/Light + 4-accent theming with zero `document::eval`.
 
-## Features
-- Verbatim `dioxus-ui` stylesheets (`main.css`, `linear-shell.css`, `hero.css`) bundled via Dioxus `asset!()`.
-- Zero `document::eval` — pure reactive Dioxus 0.8 `data-theme` (`dark` / `light`) and `data-accent` (`ocean` / `neutral` / `emerald` / `rose`).
-- 3-column `DocsShell`: 54px translucent navbar, 256px filterable left sidebar with left accent indicator, mobile nav drawer, and 244px right rail (`ON THIS PAGE`, `QUICK INSTALL`, `LIBRARY SNAPSHOT`).
-- GPUI-style `PreviewWindow` chrome (`DEMO` / `CODE` tabs, `Reset`, `Expand` / `Escape` fullscreen zoom, dotted grid backdrop).
-- Source-grounded API reference primitives (`DocHeader`, `CodeBlock`, `PropsTable`, `PartsTable`, `TokensTable`, `KeyTable`).
+**Live Demo (GitHub Pages):** https://iamahsanmalik.github.io/docs-kit/
 
 ## Usage
 
+Add `dx-docs-kit` to your Dioxus 0.8 documentation crate:
+
 ```toml
 [dependencies]
-dx-docs-kit = { git = "https://github.com/iamAhsanMalik/dx-docs-kit", branch = "main" }
+dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
 ```
-"# docs-kit" 
+
+## Local Preview
+
+Run the self-documenting showcase site locally:
+
+```bash
+cd preview
+dx serve --web
+```
+
+## GitHub Pages Deployment
+
+Pushes to `main` automatically build `preview/` via `.github/workflows/pages.yml` (`dx bundle --web --release` with `base_path = "docs-kit"`) and publish the static bundle to the `gh-pages` branch. In repository settings (**Settings → Pages**), set the source branch to `gh-pages` (`/(root)`).
