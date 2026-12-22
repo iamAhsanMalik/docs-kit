@@ -520,19 +520,64 @@ pub fn DocsShell(
     let active_cmd_id = cmd_matches.get(active_cmd_idx).map(|item| item.id);
 
     let collapsed_snapshot = collapsed_groups.read().clone();
+    let any_sidebar_match = nav_items.iter().any(|item| {
+        q.is_empty()
+            || item.label.to_lowercase().contains(&q)
+            || item.group.to_lowercase().contains(&q)
+            || item.id.to_lowercase().contains(&q)
+    });
 
     let render_sidebar_nav = |close_mobile: bool| {
         let q = q.clone();
+        let has_filter = !q.is_empty();
         let collapsed_snapshot = collapsed_snapshot.clone();
         rsx! {
             div { class: "dx-sidebar-toolbar",
-                input {
-                    class: "dx-sidebar-filter",
-                    r#type: "search",
-                    placeholder: "{l.sidebar_filter}",
-                    "aria-label": "Filter documentation navigation",
-                    value: "{filter_query}",
-                    oninput: move |evt| filter_query.set(evt.value()),
+                div { class: "dx-sidebar-filter-wrap",
+                    svg {
+                        class: "dx-sidebar-filter-icon",
+                        width: "13",
+                        height: "13",
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "2",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        "aria-hidden": "true",
+                        circle { cx: "11", cy: "11", r: "8" }
+                        line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                    }
+                    input {
+                        class: "dx-sidebar-filter",
+                        r#type: "search",
+                        placeholder: "{l.sidebar_filter}",
+                        "aria-label": "Filter documentation navigation",
+                        value: "{filter_query}",
+                        oninput: move |evt| filter_query.set(evt.value()),
+                    }
+                    if has_filter {
+                        button {
+                            r#type: "button",
+                            class: "dx-sidebar-filter-clear",
+                            title: "Clear filter",
+                            "aria-label": "Clear filter",
+                            onclick: move |_| filter_query.set(String::new()),
+                            svg {
+                                width: "12",
+                                height: "12",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2.2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                line { x1: "18", y1: "6", x2: "6", y2: "18" }
+                                line { x1: "6", y1: "6", x2: "18", y2: "18" }
+                            }
+                        }
+                    }
                 }
                 if !close_mobile {
                     button {
@@ -561,72 +606,109 @@ pub fn DocsShell(
                 }
             }
             nav { class: "dx-docs-sidebar-scroll", "aria-label": "Documentation navigation",
-                for group in nav_groups.iter() {
-                    {
-                        let g = *group;
-                        let is_collapsed =
-                            !is_compact && collapsed_snapshot.contains(g) && q.is_empty();
-                        let items: Vec<NavEntry> = nav_items
-                            .iter()
-                            .copied()
-                            .filter(|item| {
-                                item.group == g
-                                    && (q.is_empty()
-                                        || item.label.to_lowercase().contains(&q)
-                                        || item.id.to_lowercase().contains(&q))
-                            })
-                            .collect();
-                        let count = items.len();
-                        rsx! {
-                            if !items.is_empty() {
-                                div { key: "{g}", class: "dx-docs-sidebar-section",
-                                    button {
-                                        r#type: "button",
-                                        class: "dx-sidebar-cat-btn",
-                                        "aria-expanded": if is_collapsed { "false" } else { "true" },
-                                        onclick: move |_| {
-                                            let mut set = collapsed_groups.write();
-                                            if !set.remove(g) {
-                                                set.insert(g);
+                if !any_sidebar_match {
+                    div { class: "dx-sidebar-empty",
+                        span { "{l.palette_empty}" }
+                        button {
+                            r#type: "button",
+                            class: "kit-pill-btn",
+                            onclick: move |_| filter_query.set(String::new()),
+                            "Clear filter"
+                        }
+                    }
+                } else {
+                    for group in nav_groups.iter() {
+                        {
+                            let g = *group;
+                            let is_collapsed =
+                                !is_compact && collapsed_snapshot.contains(g) && q.is_empty();
+                            let items: Vec<NavEntry> = nav_items
+                                .iter()
+                                .copied()
+                                .filter(|item| {
+                                    item.group == g
+                                        && (q.is_empty()
+                                            || item.label.to_lowercase().contains(&q)
+                                            || item.group.to_lowercase().contains(&q)
+                                            || item.id.to_lowercase().contains(&q))
+                                })
+                                .collect();
+                            let count = items.len();
+                            let contains_active = items.iter().any(|item| item.id == active_id);
+                            rsx! {
+                                if !items.is_empty() {
+                                    div { key: "{g}", class: "dx-docs-sidebar-section",
+                                        button {
+                                            r#type: "button",
+                                            class: if contains_active && is_collapsed {
+                                                "dx-sidebar-cat-btn dx-sidebar-cat-btn--has-active"
+                                            } else {
+                                                "dx-sidebar-cat-btn"
+                                            },
+                                            "aria-expanded": if is_collapsed { "false" } else { "true" },
+                                            onclick: move |_| {
+                                                let mut set = collapsed_groups.write();
+                                                if !set.remove(g) {
+                                                    set.insert(g);
+                                                }
+                                            },
+                                            span { class: "dx-sidebar-cat-left",
+                                                svg {
+                                                    class: if is_collapsed {
+                                                        "dx-sidebar-chevron"
+                                                    } else {
+                                                        "dx-sidebar-chevron dx-sidebar-chevron--open"
+                                                    },
+                                                    width: "12",
+                                                    height: "12",
+                                                    view_box: "0 0 24 24",
+                                                    fill: "none",
+                                                    stroke: "currentColor",
+                                                    stroke_width: "2.2",
+                                                    stroke_linecap: "round",
+                                                    stroke_linejoin: "round",
+                                                    "aria-hidden": "true",
+                                                    polyline { points: "9 18 15 12 9 6" }
+                                                }
+                                                span { class: "dx-docs-sidebar-heading", "{g}" }
                                             }
-                                        },
-                                        span { class: "dx-docs-sidebar-heading", "{g}" }
-                                        span { class: "dx-sidebar-cat-meta",
-                                            span { class: "dx-sidebar-cat-count", "{count}" }
-                                            span { class: "dx-sidebar-cat-toggle", "aria-hidden": "true",
-                                                if is_collapsed { "▸" } else { "▾" }
+                                            span { class: "dx-sidebar-cat-meta",
+                                                if contains_active && is_collapsed {
+                                                    span { class: "dx-sidebar-active-dot", "aria-hidden": "true" }
+                                                }
+                                                span { class: "dx-sidebar-group-count", "{count}" }
                                             }
                                         }
-                                    }
-                                    if !is_collapsed {
-                                        div { class: "dx-sidebar-cat-items",
-                                            for item in items.iter() {
-                                                {
-                                                    let id = item.id;
-                                                    let is_active = active_id == id;
-                                                    rsx! {
-                                                        button {
-                                                            key: "{id}",
-                                                            r#type: "button",
-                                                            title: "{item.label}",
-                                                            class: if is_active {
-                                                                "dx-docs-sidebar-link dx-docs-sidebar-link-active"
-                                                            } else {
-                                                                "dx-docs-sidebar-link"
-                                                            },
-                                                            "aria-current": if is_active { "page" } else { "false" },
-                                                            onclick: move |_| {
-                                                                on_select.call(id);
-                                                                if close_mobile {
-                                                                    mobile_sheet.set(MobileSheet::None);
+                                        if !is_collapsed {
+                                            div { class: "dx-sidebar-cat-items",
+                                                for item in items.iter() {
+                                                    {
+                                                        let id = item.id;
+                                                        let is_active = active_id == id;
+                                                        rsx! {
+                                                            button {
+                                                                key: "{id}",
+                                                                r#type: "button",
+                                                                title: "{item.label}",
+                                                                class: if is_active {
+                                                                    "dx-docs-sidebar-link dx-docs-sidebar-link-active"
+                                                                } else {
+                                                                    "dx-docs-sidebar-link"
+                                                                },
+                                                                "aria-current": if is_active { "page" } else { "false" },
+                                                                onclick: move |_| {
+                                                                    on_select.call(id);
+                                                                    if close_mobile {
+                                                                        mobile_sheet.set(MobileSheet::None);
+                                                                    }
+                                                                },
+                                                                span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
+                                                                    {sidebar_item_icon(id)}
                                                                 }
-                                                            },
-                                                            span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
-                                                                {sidebar_item_icon(id)}
-                                                            }
-                                                            span { class: "dx-sidebar-item-label", "{item.label}" }
-                                                            if let Some(badge) = item.badge {
-                                                                span { class: "dx-sidebar-cat-count", "{badge}" }
+                                                                span { class: "dx-sidebar-item-label", "{item.label}" }
+                                                                if let Some(badge) = item.badge {
+                                                                    span { class: "dx-sidebar-item-badge", "{badge}" }
+                                                                }
                                                             }
                                                         }
                                                     }
