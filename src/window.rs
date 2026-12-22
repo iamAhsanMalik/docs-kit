@@ -1,4 +1,5 @@
-//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, viewport switcher, `Copy`, `Reset`, `Expand` / `Escape`).
+//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, viewport switcher,
+//! CSS donut isolation boundary, optional `iframe_src` sandbox, `Copy`, `Reset`, `Expand` / `Escape`).
 
 use dioxus::prelude::*;
 
@@ -23,7 +24,8 @@ impl ViewportMode {
 }
 
 /// Interactive GPUI-style window frame with `DEMO` / `CODE` tabs, Desktop/Tablet/Mobile
-/// viewport simulation, one-click `Copy`, optional `Reset`, and `Expand` / `Escape` fullscreen.
+/// viewport simulation, CSS `@scope` isolation (`data-dx-demo-boundary`), optional
+/// `iframe_src` full-document sandboxing, one-click `Copy`, `Reset`, and `Expand` / `Escape`.
 #[component]
 pub fn PreviewWindow(
     /// Title centered in the top window chrome bar.
@@ -36,7 +38,14 @@ pub fn PreviewWindow(
     /// Show Desktop / Tablet / Mobile viewport width switcher in the `DEMO` tab.
     #[props(default = true)]
     viewport_controls: bool,
-    /// Live preview content rendered in the `DEMO` tab.
+    /// Optional URL rendered inside an isolated `<iframe>` instead of inline `children`.
+    #[props(default)]
+    iframe_src: Option<&'static str>,
+    /// CSS height of the sandboxed `<iframe>` when `iframe_src` is set.
+    #[props(default = "360px")]
+    iframe_height: &'static str,
+    /// Live preview content rendered inside the isolated `DEMO` tab.
+    #[props(default)]
     children: Element,
 ) -> Element {
     let mut tab = use_signal(|| "demo");
@@ -48,6 +57,15 @@ pub fn PreviewWindow(
     let is_fs = *fullscreen.read();
     let cur_vp = *viewport.read();
     let is_copied = *copied.read();
+    let has_iframe = iframe_src.is_some();
+
+    let body_class = if is_code {
+        "kit-preview-body kit-preview-body--code"
+    } else if has_iframe {
+        "kit-preview-body kit-preview-body--iframe"
+    } else {
+        "kit-preview-body"
+    };
 
     rsx! {
         div {
@@ -220,13 +238,25 @@ pub fn PreviewWindow(
             }
             div {
                 role: "tabpanel",
-                class: if is_code { "kit-preview-body kit-preview-body--code" } else { "kit-preview-body" },
+                class: "{body_class}",
                 if is_code {
                     pre { class: "kit-code-block",
                         code { "{code}" }
                     }
-                } else {
+                } else if let Some(src) = iframe_src {
                     div { class: "{cur_vp.stage_class()}",
+                        iframe {
+                            class: "kit-preview-iframe",
+                            src: "{src}",
+                            title: "{title}",
+                            style: "height: {iframe_height};",
+                            loading: "lazy",
+                        }
+                    }
+                } else {
+                    div {
+                        class: "{cur_vp.stage_class()}",
+                        "data-dx-demo-boundary": "true",
                         {children}
                     }
                 }
