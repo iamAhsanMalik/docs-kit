@@ -119,10 +119,14 @@ pub fn load_theme() -> ColorTheme {
     ColorTheme::Dark
 }
 
-/// Persists `theme` to `localStorage` and syncs `<html data-theme>` so root
-/// scroll/overscroll surfaces match the active theme.
+/// Persists `theme` to `localStorage` and syncs `<html data-theme>`, root
+/// `background-color`, `color`, and `color-scheme` so overscroll / scrollbars
+/// never flash dark in Light Mode (even if consumer `index.html` sets an
+/// unlayered dark background).
 #[cfg(target_arch = "wasm32")]
 pub fn save_theme(theme: ColorTheme) {
+    use wasm_bindgen::JsCast;
+
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -131,8 +135,26 @@ pub fn save_theme(theme: ColorTheme) {
         let _ = storage.set_item(THEME_STORAGE_KEY, theme.as_str());
     }
 
-    if let Some(root) = window.document().and_then(|d| d.document_element()) {
-        let _ = root.set_attribute("data-theme", theme.as_str());
+    let (bg, fg, scheme) = match theme {
+        ColorTheme::Light => ("#ffffff", "#09090b", "light"),
+        ColorTheme::Dark => ("#09090b", "#fafafa", "dark"),
+    };
+
+    if let Some(document) = window.document() {
+        if let Some(root) = document.document_element() {
+            let _ = root.set_attribute("data-theme", theme.as_str());
+            if let Ok(html_el) = root.dyn_into::<web_sys::HtmlElement>() {
+                let style = html_el.style();
+                let _ = style.set_property("background-color", bg);
+                let _ = style.set_property("color", fg);
+                let _ = style.set_property("color-scheme", scheme);
+            }
+        }
+        if let Some(body) = document.body() {
+            let style = body.style();
+            let _ = style.set_property("background-color", bg);
+            let _ = style.set_property("color", fg);
+        }
     }
 }
 

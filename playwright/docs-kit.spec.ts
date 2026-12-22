@@ -25,16 +25,18 @@ async function waitForShellReady(page: Page) {
 }
 
 test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
-  test("desktop layout has zero horizontal overflow and sidebar tree toggles cleanly", async ({
+  test("desktop layout has zero horizontal overflow, locked overscroll, and sidebar tree toggles cleanly", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await waitForShellReady(page);
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    const layout = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
+    }));
+    expect(layout.overflow).toBeLessThanOrEqual(0);
+    expect(layout.overscroll).toBe("none");
 
     // Collapse and re-expand a parent sidebar group
     const firstGroupBtn = page.locator(".dx-sidebar-cat-btn").first();
@@ -52,7 +54,9 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(filter).toHaveValue("");
   });
 
-  test("theme and accent persist across reload via localStorage", async ({ page }) => {
+  test("theme and accent persist across reload and sync html/body root canvas", async ({
+    page,
+  }) => {
     await waitForShellReady(page);
 
     const shell = page.locator(".dx-app-shell");
@@ -60,6 +64,14 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
 
     await page.getByTestId("toggle-theme").click();
     await expect(shell).toHaveAttribute("data-theme", "light");
+
+    // Verify root html/body canvas matches Light Mode (no black overscroll bar)
+    const rootBg = await page.evaluate(() => ({
+      htmlBg: getComputedStyle(document.documentElement).backgroundColor,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+    }));
+    expect(rootBg.htmlBg).toBe("rgb(255, 255, 255)");
+    expect(rootBg.bodyBg).toBe("rgb(255, 255, 255)");
 
     await page.getByRole("button", { name: "Emerald accent" }).click();
     await expect(shell).toHaveAttribute("data-accent", "emerald");
