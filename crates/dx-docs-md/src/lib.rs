@@ -9,7 +9,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{
+    BlockQuoteKind, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
+};
 
 /// Parsed YAML-style frontmatter metadata from a Markdown file.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -34,6 +36,16 @@ pub enum AlertKind {
 }
 
 impl AlertKind {
+    fn from_gfm(kind: BlockQuoteKind) -> (Self, &'static str) {
+        match kind {
+            BlockQuoteKind::Note => (AlertKind::Info, "Note"),
+            BlockQuoteKind::Important => (AlertKind::Info, "Important"),
+            BlockQuoteKind::Tip => (AlertKind::Tip, "Tip"),
+            BlockQuoteKind::Warning => (AlertKind::Warning, "Warning"),
+            BlockQuoteKind::Caution => (AlertKind::Danger, "Caution"),
+        }
+    }
+
     fn rust_variant(self) -> &'static str {
         match self {
             AlertKind::Info => "dx_docs_kit::docs::CalloutKind::Info",
@@ -364,22 +376,6 @@ fn parse_component_directive(text: &str) -> Option<String> {
     None
 }
 
-fn detect_alert_marker(text: &str) -> Option<(AlertKind, &'static str, &str)> {
-    let trimmed = text.trim_start();
-    for (marker, kind, default_title) in [
-        ("[!NOTE]", AlertKind::Info, "Note"),
-        ("[!IMPORTANT]", AlertKind::Info, "Important"),
-        ("[!TIP]", AlertKind::Tip, "Tip"),
-        ("[!WARNING]", AlertKind::Warning, "Warning"),
-        ("[!CAUTION]", AlertKind::Danger, "Caution"),
-    ] {
-        if let Some(rest) = trimmed.strip_prefix(marker) {
-            return Some((kind, default_title, rest.trim_start()));
-        }
-    }
-    None
-}
-
 fn flush_prose(prose_events: &mut Vec<Event<'_>>, blocks: &mut Vec<CompiledBlock>) {
     if prose_events.is_empty() {
         return;
@@ -399,7 +395,8 @@ pub fn compile_markdown(default_id: &str, source: &str) -> CompiledPage {
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_FOOTNOTES
-        | Options::ENABLE_HEADING_ATTRIBUTES;
+        | Options::ENABLE_HEADING_ATTRIBUTES
+        | Options::ENABLE_GFM;
 
     let events: Vec<Event<'_>> = Parser::new_ext(body, options).collect();
     let mut blocks = Vec::new();
@@ -522,10 +519,10 @@ pub fn compile_markdown(default_id: &str, source: &str) -> CompiledPage {
                 prose_buf.push(events[i].clone());
                 i += 1;
             }
-            Event::Start(Tag::BlockQuote(..)) => {
+            Event::Start(Tag::BlockQuote(Some(bq_kind))) => {
+                let (kind, default_title) = AlertKind::from_gfm(*bq_kind);
                 let mut inner = Vec::new();
                 let mut depth = 1_usize;
-                let start_i = i;
                 i += 1;
                 while i < events.len() && depth > 0 {
                     match &events[i] {
@@ -544,29 +541,14 @@ pub fn compile_markdown(default_id: &str, source: &str) -> CompiledPage {
                     i += 1;
                 }
 
-                let mut alert: Option<(AlertKind, String)> = None;
-                for ev in &mut inner {
-                    if let Event::Text(t) = ev {
-                        if let Some((kind, default_title, rest)) = detect_alert_marker(t) {
-                            alert = Some((kind, default_title.to_string()));
-                            *ev = Event::Text(rest.to_string().into());
-                        }
-                        break;
-                    }
-                }
-
-                if let Some((kind, title)) = alert {
-                    flush_prose(&mut prose_buf, &mut blocks);
-                    let mut body_html = String::new();
-                    pulldown_cmark::html::push_html(&mut body_html, inner.into_iter());
-                    blocks.push(CompiledBlock::Callout {
-                        kind,
-                        title: Some(title),
-                        body_html,
-                    });
-                } else {
-                    prose_buf.extend_from_slice(&events[start_i..i]);
-                }
+                flush_prose(&mut prose_buf, &mut blocks);
+                let mut body_html = String::new();
+                pulldown_cmark::html::push_html(&mut body_html, inner.into_iter());
+                blocks.push(CompiledBlock::Callout {
+                    kind,
+                    title: Some(default_title.to_string()),
+                    body_html,
+                });
             }
             _ => {
                 prose_buf.push(events[i].clone());
