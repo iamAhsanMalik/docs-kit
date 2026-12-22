@@ -68,6 +68,19 @@ pub fn PreviewWindow(
                             class: "kit-pill-btn",
                             title: "Reset demo state",
                             onclick: move |_| reset_cb.call(()),
+                            svg {
+                                width: "12",
+                                height: "12",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                polyline { points: "1 4 1 10 7 10" }
+                                path { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }
+                            }
                             "Reset"
                         }
                     }
@@ -80,11 +93,46 @@ pub fn PreviewWindow(
                             let next = !*fullscreen.read();
                             fullscreen.set(next);
                         },
-                        if is_fs { "Exit" } else { "Expand" }
+                        if is_fs {
+                            svg {
+                                width: "12",
+                                height: "12",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                polyline { points: "4 14 10 14 10 20" }
+                                polyline { points: "20 10 14 10 14 4" }
+                                line { x1: "14", y1: "10", x2: "21", y2: "3" }
+                                line { x1: "3", y1: "21", x2: "10", y2: "14" }
+                            }
+                            "Exit"
+                        } else {
+                            svg {
+                                width: "12",
+                                height: "12",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                polyline { points: "15 3 21 3 21 9" }
+                                polyline { points: "9 21 3 21 3 15" }
+                                line { x1: "21", y1: "3", x2: "14", y2: "10" }
+                                line { x1: "3", y1: "21", x2: "10", y2: "14" }
+                            }
+                            "Expand"
+                        }
                     }
                 }
             }
             div {
+                role: "tabpanel",
                 class: if is_code { "kit-preview-body kit-preview-body--code" } else { "kit-preview-body" },
                 if is_code {
                     pre { class: "kit-code-block",

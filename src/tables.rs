@@ -51,7 +51,11 @@ pub fn PropsTable(
     rows: &'static [PropRow],
 ) -> Element {
     rsx! {
-        div { class: "kit-table-scroll",
+        div {
+            class: "kit-table-scroll",
+            role: "region",
+            tabindex: "0",
+            "aria-label": "Props and API reference",
             table { class: "kit-api-table",
                 thead {
                     tr {
@@ -83,7 +87,11 @@ pub fn PartsTable(
     rows: &'static [PartRow],
 ) -> Element {
     rsx! {
-        div { class: "kit-table-scroll",
+        div {
+            class: "kit-table-scroll",
+            role: "region",
+            tabindex: "0",
+            "aria-label": "Component parts reference",
             table { class: "kit-api-table",
                 thead {
                     tr {

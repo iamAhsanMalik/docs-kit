@@ -1,6 +1,6 @@
 //! Exact `dioxus-ui` 3-column documentation shell powered by `linear-shell.css`,
 //! `main.css`, `hero.css`, and `kit-bridge.css` with:
-//! - Desktop sticky navbar, `⌘K` Command Palette, 4 live accent dots, collapsible sidebar
+//! - Desktop sticky navbar, `⌘K` Command Palette, 4 live accent dots, collapsible icon-rail sidebar
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
 //!   and slide-up bottom sheets (`.dx-bottom-sheet`)
 //! - Automatic Previous / Next footer pager (`.dx-component-pager`)
@@ -57,7 +57,7 @@ pub struct SnapshotStat {
     pub value: &'static str,
 }
 
-/// Returns a distinct crisp 14x14 Lucide-style SVG icon matched to the navigation entry `id`.
+/// Returns a distinct 14x14 Lucide-style SVG icon matched to the navigation entry `id`.
 fn sidebar_item_icon(id: &str) -> Element {
     match id {
         "installation" | "setup" | "getting-started" => rsx! {
@@ -77,6 +77,33 @@ fn sidebar_item_icon(id: &str) -> Element {
                 circle { cx: "8.5", cy: "7.5", r: "0.5", fill: "currentColor" }
                 circle { cx: "6.5", cy: "12.5", r: "0.5", fill: "currentColor" }
                 path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
+            }
+        },
+        s if s.contains("shell") || s.contains("layout") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "3", y: "3", width: "18", height: "18", rx: "2" }
+                line { x1: "9", y1: "3", x2: "9", y2: "21" }
+                line { x1: "16", y1: "3", x2: "16", y2: "21" }
+            }
+        },
+        s if s.contains("window") || s.contains("preview") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
+                line { x1: "2", y1: "9", x2: "22", y2: "9" }
+            }
+        },
+        s if s.contains("table") || s.contains("props") => rsx! {
+            svg {
+                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
+                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
+                rect { x: "3", y: "3", width: "18", height: "18", rx: "2" }
+                line { x1: "3", y1: "9", x2: "21", y2: "9" }
+                line { x1: "3", y1: "15", x2: "21", y2: "15" }
+                line { x1: "9", y1: "9", x2: "9", y2: "21" }
             }
         },
         s if s.contains("area") => rsx! {
@@ -221,7 +248,7 @@ pub fn DocsShell(
     let home_id = nav_items.first().map(|n| n.id).unwrap_or("overview");
     let first_api_id = nav_items
         .iter()
-        .find(|n| n.group.to_lowercase().contains("api"))
+        .find(|n| n.group.to_lowercase().contains("api") || n.id.to_lowercase().contains("api"))
         .map(|n| n.id)
         .unwrap_or(home_id);
     let first_doc_id = nav_items.get(1).map(|n| n.id).unwrap_or(home_id);
@@ -246,6 +273,8 @@ pub fn DocsShell(
                 || item.id.to_lowercase().contains(&cq)
         })
         .collect();
+    let first_cmd_id = cmd_matches.first().map(|item| item.id);
+    let cmd_match_count = cmd_matches.len();
 
     let collapsed_snapshot = collapsed_groups.read().clone();
 
@@ -292,7 +321,8 @@ pub fn DocsShell(
                 for group in nav_groups.iter() {
                     {
                         let g = *group;
-                        let is_collapsed = collapsed_snapshot.contains(g) && q.is_empty();
+                        let is_collapsed =
+                            !is_compact && collapsed_snapshot.contains(g) && q.is_empty();
                         let items: Vec<NavEntry> = nav_items
                             .iter()
                             .copied()
@@ -335,6 +365,7 @@ pub fn DocsShell(
                                                         button {
                                                             key: "{id}",
                                                             r#type: "button",
+                                                            title: "{item.label}",
                                                             class: if is_active {
                                                                 "dx-docs-sidebar-link dx-docs-sidebar-link-active"
                                                             } else {
@@ -470,6 +501,7 @@ pub fn DocsShell(
                                     stroke_width: "2",
                                     stroke_linecap: "round",
                                     stroke_linejoin: "round",
+                                    "aria-hidden": "true",
                                     circle { cx: "11", cy: "11", r: "8" }
                                     line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
                                 }
@@ -520,6 +552,7 @@ pub fn DocsShell(
                                 height: "16",
                                 view_box: "0 0 24 24",
                                 fill: "currentColor",
+                                "aria-hidden": "true",
                                 path { d: "M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" }
                             }
                         }
@@ -545,6 +578,7 @@ pub fn DocsShell(
                                     stroke_width: "2",
                                     stroke_linecap: "round",
                                     stroke_linejoin: "round",
+                                    "aria-hidden": "true",
                                     path { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }
                                 }
                             } else {
@@ -557,6 +591,7 @@ pub fn DocsShell(
                                     stroke_width: "2",
                                     stroke_linecap: "round",
                                     stroke_linejoin: "round",
+                                    "aria-hidden": "true",
                                     circle { cx: "12", cy: "12", r: "4" }
                                     line { x1: "12", y1: "2", x2: "12", y2: "4" }
                                     line { x1: "12", y1: "20", x2: "12", y2: "22" }
@@ -573,7 +608,6 @@ pub fn DocsShell(
                 }
             }
 
-            // ── Command Palette (⌘K) Modal ────────────────────────────────
             if is_cmd {
                 div {
                     class: "kit-cmd-backdrop",
@@ -585,13 +619,35 @@ pub fn DocsShell(
                         "aria-label": "Search documentation",
                         onclick: move |evt| evt.stop_propagation(),
                         div { class: "kit-cmd-head",
+                            svg {
+                                width: "15",
+                                height: "15",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                circle { cx: "11", cy: "11", r: "8" }
+                                line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                            }
                             input {
                                 class: "kit-cmd-input",
                                 r#type: "search",
                                 autofocus: true,
-                                placeholder: "Search pages, charts, APIs...",
+                                placeholder: "Jump to guide, component, or API...",
                                 value: "{cmd_query}",
                                 oninput: move |evt| cmd_query.set(evt.value()),
+                                onkeydown: move |evt| {
+                                    if evt.key() == Key::Named(NamedKey::Enter) {
+                                        if let Some(id) = first_cmd_id {
+                                            evt.prevent_default();
+                                            on_select.call(id);
+                                            cmd_open.set(false);
+                                        }
+                                    }
+                                },
                             }
                             button {
                                 r#type: "button",
@@ -623,11 +679,14 @@ pub fn DocsShell(
                                 div { class: "kit-cmd-empty", "No matching documentation pages." }
                             }
                         }
+                        div { class: "kit-cmd-footer",
+                            span { "{cmd_match_count} results" }
+                            span { "↵ open · esc close" }
+                        }
                     }
                 }
             }
 
-            // ── Mobile Bottom Sheets (Browse & Theme, matching dioxus-ui) ─
             if cur_sheet != MobileSheet::None {
                 div {
                     class: "dx-sheet-backdrop",
@@ -699,35 +758,36 @@ pub fn DocsShell(
                 }
             }
 
-            // ── 3-Column Desktop Layout ───────────────────────────────────
             div {
                 class: if is_compact { "dx-docs-layout dx-docs-layout-compact" } else { "dx-docs-layout" },
                 aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
                     {render_sidebar_nav(false)}
                 }
                 main { class: "kit-main dx-docs-content",
-                    {children}
+                    div { class: "kit-main-inner",
+                        {children}
 
-                    if prev_entry.is_some() || next_entry.is_some() {
-                        nav { class: "dx-component-pager", "aria-label": "Page navigation",
-                            if let Some(prev) = prev_entry {
-                                button {
-                                    r#type: "button",
-                                    class: "dx-pager-card",
-                                    onclick: move |_| on_select.call(prev.id),
-                                    span { class: "dx-pager-dir", "← Previous" }
-                                    span { class: "dx-pager-name", "{prev.label}" }
+                        if prev_entry.is_some() || next_entry.is_some() {
+                            nav { class: "dx-component-pager", "aria-label": "Page navigation",
+                                if let Some(prev) = prev_entry {
+                                    button {
+                                        r#type: "button",
+                                        class: "dx-pager-card",
+                                        onclick: move |_| on_select.call(prev.id),
+                                        span { class: "dx-pager-dir", "← Previous" }
+                                        span { class: "dx-pager-name", "{prev.label}" }
+                                    }
+                                } else {
+                                    div {}
                                 }
-                            } else {
-                                div {}
-                            }
-                            if let Some(next) = next_entry {
-                                button {
-                                    r#type: "button",
-                                    class: "dx-pager-card dx-pager-next",
-                                    onclick: move |_| on_select.call(next.id),
-                                    span { class: "dx-pager-dir", "Next →" }
-                                    span { class: "dx-pager-name", "{next.label}" }
+                                if let Some(next) = next_entry {
+                                    button {
+                                        r#type: "button",
+                                        class: "dx-pager-card dx-pager-next",
+                                        onclick: move |_| on_select.call(next.id),
+                                        span { class: "dx-pager-dir", "Next →" }
+                                        span { class: "dx-pager-name", "{next.label}" }
+                                    }
                                 }
                             }
                         }
@@ -746,7 +806,10 @@ pub fn DocsShell(
                     }
                     div { class: "kit-rail-section",
                         div { class: "kit-rail-title", "QUICK INSTALL" }
-                        code { class: "kit-rail-cmd", "{quick_install}" }
+                        code { class: "kit-rail-cmd",
+                            span { class: "kit-rail-cmd-prompt", "aria-hidden": "true", "$" }
+                            span { "{quick_install}" }
+                        }
                     }
                     if !snapshot_stats.is_empty() {
                         div { class: "kit-rail-section",
@@ -764,7 +827,6 @@ pub fn DocsShell(
                 }
             }
 
-            // ── Mobile Fixed Bottom Navigation Bar (<= 820px, exact dioxus-ui) ──
             nav { class: "dx-mobile-bottom-nav", "aria-label": "Mobile navigation",
                 button {
                     r#type: "button",
@@ -787,6 +849,7 @@ pub fn DocsShell(
                         stroke_width: "2",
                         stroke_linecap: "round",
                         stroke_linejoin: "round",
+                        "aria-hidden": "true",
                         rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
                         rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
                         rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
@@ -820,6 +883,7 @@ pub fn DocsShell(
                         stroke_width: "2",
                         stroke_linecap: "round",
                         stroke_linejoin: "round",
+                        "aria-hidden": "true",
                         line { x1: "4", y1: "6", x2: "20", y2: "6" }
                         line { x1: "4", y1: "12", x2: "20", y2: "12" }
                         line { x1: "4", y1: "18", x2: "20", y2: "18" }
@@ -848,6 +912,7 @@ pub fn DocsShell(
                         stroke_width: "2",
                         stroke_linecap: "round",
                         stroke_linejoin: "round",
+                        "aria-hidden": "true",
                         circle { cx: "11", cy: "11", r: "8" }
                         line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
                     }
@@ -879,6 +944,7 @@ pub fn DocsShell(
                         stroke_width: "2",
                         stroke_linecap: "round",
                         stroke_linejoin: "round",
+                        "aria-hidden": "true",
                         line { x1: "21", y1: "4", x2: "14", y2: "4" }
                         line { x1: "10", y1: "4", x2: "3", y2: "4" }
                         line { x1: "21", y1: "12", x2: "12", y2: "12" }
