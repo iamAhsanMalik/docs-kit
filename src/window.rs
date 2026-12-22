@@ -250,7 +250,7 @@ pub fn PreviewWindow(
                             src: "{src}",
                             title: "{title}",
                             style: "height: {iframe_height};",
-                            loading: "lazy",
+                            "loading": "lazy",
                         }
                     }
                 } else {
