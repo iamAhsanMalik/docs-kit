@@ -7,6 +7,9 @@ const AI_SKILL_CMD: &str =
     "curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md";
 const LLMS_TXT_URL: &str = "https://iamahsanmalik.github.io/docs-kit/llms.txt";
 
+const INSTALL_CARGO: &str = r#"[dependencies]
+dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }"#;
+
 const VERSIONS: &[VersionOption] = &[
     VersionOption {
         id: "v0.2",
@@ -368,7 +371,7 @@ const SETUP_TABS: &[CodeTab] = &[
     },
     CodeTab {
         label: "Cargo.toml",
-        code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\" }",
+        code: INSTALL_CARGO,
     },
     CodeTab {
         label: "Minimal (No Theme)",
@@ -875,7 +878,7 @@ fn App() -> Element {
                     }
                     section { id: "code-card-demo", class: "dx-doc-section",
                         h2 { "CodeBlock" }
-                        CodeBlock { title: "Cargo.toml", code: "[dependencies]\ndx-docs-kit = { git = \"https://github.com/iamAhsanMalik/docs-kit\" }" }
+                        CodeBlock { title: "Cargo.toml", code: INSTALL_CARGO }
                     }
                 },
                 "accessibility" => rsx! {
