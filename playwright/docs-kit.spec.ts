@@ -54,6 +54,27 @@ test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
     await expect(filter).toHaveValue("");
   });
 
+  test("PreviewWindow fullscreen expands truly edge-to-edge with zero outer gap", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await waitForShellReady(page);
+
+    const frame = page.locator(".kit-window-frame").first();
+    await frame.getByRole("button", { name: "Expand" }).click();
+    await expect(frame).toHaveClass(/kit-window-frame--fullscreen/);
+
+    const box = await frame.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBe(0);
+    expect(box!.y).toBe(0);
+    expect(box!.width).toBe(1280);
+    expect(box!.height).toBe(800);
+
+    await frame.getByRole("button", { name: "Exit" }).click();
+    await expect(frame).not.toHaveClass(/kit-window-frame--fullscreen/);
+  });
+
   test("theme and accent persist across reload and sync html/body root canvas", async ({
     page,
   }) => {

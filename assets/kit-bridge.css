@@ -1970,18 +1970,27 @@
   .dx-app-shell .kit-window-frame--fullscreen,
   .dx-app-shell .kit-window-expanded {
     position: fixed;
-    inset: 18px;
-    z-index: 1500;
+    inset: 0;
+    z-index: 1700;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
-    border-color: var(--kit-border-strong);
   }
 
   .dx-app-shell .kit-window-frame--fullscreen .kit-preview-body,
   .dx-app-shell .kit-window-expanded .kit-window-stage {
     flex: 1;
     overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dx-app-shell .kit-window-frame--fullscreen .kit-preview-iframe {
+    height: calc(100dvh - 78px);
   }
 
   .dx-app-shell .kit-window-chrome {
