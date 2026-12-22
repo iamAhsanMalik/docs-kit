@@ -2665,7 +2665,7 @@
     color: var(--kit-muted);
   }
 
-  /* Showcase Catalog Grid */
+  /* Showcase Catalog Grid — Left-Anchored Prominent Search Bar + Equal-Height Tabs */
   .dx-app-shell .kit-showcase-wrap {
     display: flex;
     flex-direction: column;
@@ -2677,8 +2677,68 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .dx-app-shell .kit-showcase-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 320px;
+    max-width: 100%;
+    flex-shrink: 0;
+  }
+
+  .dx-app-shell .kit-showcase-search-icon {
+    position: absolute;
+    inset-inline-start: 11px;
+    color: var(--kit-muted);
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  .dx-app-shell .kit-showcase-search {
+    width: 100%;
+    height: 36px;
+    padding-block: 0;
+    padding-inline-start: 34px;
+    padding-inline-end: 30px;
+    border-radius: var(--kit-radius-md);
+    background: var(--kit-surface-1);
+    border: 1px solid var(--kit-border);
+    color: var(--kit-fg);
+    font-size: 0.85rem;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .dx-app-shell .kit-showcase-search::placeholder {
+    color: var(--kit-muted);
+  }
+
+  .dx-app-shell .kit-showcase-search:focus,
+  .dx-app-shell .kit-showcase-search:focus-visible {
+    outline: none !important;
+    border-color: var(--kit-accent);
+    box-shadow: var(--kit-focus-ring);
+  }
+
+  .dx-app-shell .kit-showcase-search-clear {
+    position: absolute;
+    inset-inline-end: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--kit-radius-xs);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--kit-muted);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .dx-app-shell .kit-showcase-search-clear:hover {
+    background: var(--kit-surface-4);
+    color: var(--kit-fg);
   }
 
   .dx-app-shell .kit-showcase-tabs {
@@ -2689,13 +2749,13 @@
   }
 
   .dx-app-shell .kit-showcase-tab {
-    height: 30px;
-    padding: 0 11px;
+    height: 36px;
+    padding: 0 13px;
     border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
     color: var(--kit-muted);
-    font-size: 0.78rem;
+    font-size: 0.81rem;
     font-weight: 500;
     transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
   }
@@ -2710,26 +2770,6 @@
     background: var(--kit-accent-soft);
     color: var(--kit-fg);
     font-weight: 600;
-  }
-
-  .dx-app-shell .kit-showcase-search {
-    width: 210px;
-    max-width: 100%;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-1);
-    border: 1px solid var(--kit-border);
-    color: var(--kit-fg);
-    font-size: 0.8rem;
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-  }
-
-  .dx-app-shell .kit-showcase-search:focus,
-  .dx-app-shell .kit-showcase-search:focus-visible {
-    outline: none !important;
-    border-color: var(--kit-accent);
-    box-shadow: var(--kit-focus-ring);
   }
 
   .dx-app-shell .kit-showcase-grid {
@@ -3639,7 +3679,8 @@
       font-size: 1.65rem;
     }
     .dx-app-shell .dx-hero-command,
-    .dx-app-shell .kit-command-bar {
+    .dx-app-shell .kit-command-bar,
+    .dx-app-shell .kit-showcase-search-wrap {
       width: 100%;
     }
     .dx-app-shell .dx-component-pager,

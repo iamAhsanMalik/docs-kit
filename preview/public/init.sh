@@ -1,18 +1,81 @@
 #!/usr/bin/env sh
 # One-command scaffolder for dx-docs-kit documentation + landing sites.
+#
 # Usage:
-#   curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate
+#   RSX / Component Library mode:
+#     curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate
+#
+#   Markdown-First mode (compiles all .md files from ./docs or custom folder at build time):
+#     curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate --markdown
+#     curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate --markdown content
 
 set -eu
 
-CRATE_NAME="${1:-my-crate}"
-DOCS_DIR="${2:-preview}"
+CRATE_NAME="my-crate"
+DOCS_DIR="preview"
+MODE="rsx"
+CONTENT_DIR="docs"
 
-echo "Scaffolding dx-docs-kit site for '${CRATE_NAME}' into ./${DOCS_DIR} ..."
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --markdown|--md)
+      MODE="markdown"
+      if [ "${2:-}" != "" ] && [ "${2#-}" = "$2" ]; then
+        CONTENT_DIR="$2"
+        shift
+      fi
+      ;;
+    --dir)
+      if [ "${2:-}" != "" ]; then
+        DOCS_DIR="$2"
+        shift
+      fi
+      ;;
+    -*)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+    *)
+      if [ "$CRATE_NAME" = "my-crate" ]; then
+        CRATE_NAME="$1"
+      else
+        DOCS_DIR="$1"
+      fi
+      ;;
+  esac
+  shift
+done
+
+echo "Scaffolding dx-docs-kit (${MODE} mode) for '${CRATE_NAME}' into ./${DOCS_DIR} ..."
 
 mkdir -p "${DOCS_DIR}/src" "${DOCS_DIR}/public" ".github/workflows"
 
-cat > "${DOCS_DIR}/Cargo.toml" <<EOF
+if [ "$MODE" = "markdown" ]; then
+  cat > "${DOCS_DIR}/Cargo.toml" <<EOF
+[package]
+name = "${CRATE_NAME}-docs"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+dioxus = { version = "=0.8.0-alpha.4", git = "https://github.com/DioxusLabs/dioxus", rev = "d2a18ae3dc7a4cf51ed684e074e38590a46334ee", default-features = true, features = ["web"] }
+dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
+
+[build-dependencies]
+dx-docs-md = { git = "https://github.com/iamAhsanMalik/docs-kit" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]
+EOF
+else
+  cat > "${DOCS_DIR}/Cargo.toml" <<EOF
 [package]
 name = "${CRATE_NAME}-docs"
 version = "0.1.0"
@@ -32,6 +95,7 @@ strip = true
 
 [workspace]
 EOF
+fi
 
 cat > "${DOCS_DIR}/Dioxus.toml" <<EOF
 [application]
@@ -76,7 +140,149 @@ cat > "${DOCS_DIR}/public/favicon.svg" <<'EOF'
 </svg>
 EOF
 
-cat > "${DOCS_DIR}/src/main.rs" <<EOF
+if [ "$MODE" = "markdown" ]; then
+  mkdir -p "${CONTENT_DIR}"
+  if [ -z "$(find "${CONTENT_DIR}" -maxdepth 3 -name '*.md' 2>/dev/null)" ]; then
+    cat > "${CONTENT_DIR}/01-overview.md" <<EOF
+---
+id: overview
+title: Overview
+eyebrow: Guide
+description: Welcome to ${CRATE_NAME} documentation — compiled at build time from Markdown.
+badge: New
+group: Getting Started
+order: 1
+---
+
+## Quick Start
+
+Add **${CRATE_NAME}** to your project and drop Markdown files into \`${CONTENT_DIR}/\`.
+
+> [!TIP]
+> All Markdown parsing and syntax highlighting run at build time via \`dx-docs-md\` — zero parser weight in WASM.
+
+\`\`\`rust title="main.rs"
+fn main() {
+    println!("Hello from ${CRATE_NAME}!");
+}
+\`\`\`
+EOF
+  fi
+
+  cat > "${DOCS_DIR}/build.rs" <<EOF
+use std::env;
+use std::fs;
+use std::path::Path;
+
+fn main() {
+    let content_dir = Path::new("../${CONTENT_DIR}");
+    println!("cargo:rerun-if-changed={}", content_dir.display());
+
+    let pages = dx_docs_md::compile_dir(content_dir).expect("failed to compile markdown docs");
+    let generated_rs = dx_docs_md::emit_rust_module(&pages);
+
+    let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
+    fs::write(Path::new(&out_dir).join("generated_docs.rs"), generated_rs)
+        .expect("failed to write generated_docs.rs");
+
+    let llms = dx_docs_md::emit_llms_txt("${CRATE_NAME}", "https://example.com/${CRATE_NAME}", &pages);
+    let _ = fs::write(Path::new("public/llms.txt"), llms);
+}
+EOF
+
+  cat > "${DOCS_DIR}/src/main.rs" <<EOF
+use dioxus::prelude::*;
+use dx_docs_kit::prelude::*;
+
+include!(concat!(env!("OUT_DIR"), "/generated_docs.rs"));
+
+const TOP_NAV: &[TopNavItem] = &[
+    TopNavItem { id: "home", label: "Home", href: None, active_ids: &["home"] },
+    TopNavItem { id: "docs", label: "Docs", href: None, active_ids: &[] },
+];
+
+const FOOTER_COLS: &[FooterColumn] = &[
+    FooterColumn {
+        title: "Documentation",
+        links: &[
+            FooterLink { label: "Home", href: None, page_id: Some("home") },
+            FooterLink { label: "Docs", href: None, page_id: Some("docs") },
+        ],
+    },
+];
+
+fn main() {
+    dioxus::launch(App);
+}
+
+#[component]
+fn App() -> Element {
+    let first_doc_id = PAGES.first().map(|p| p.id).unwrap_or("home");
+    let mut active = use_signal(|| "home");
+    let current = *active.read();
+    let mode = if current == "home" { ShellMode::Landing } else { ShellMode::Docs };
+    let current_page = PAGES
+        .iter()
+        .find(|p| p.id == current)
+        .or_else(|| PAGES.first());
+    let toc = current_page.map(|p| p.toc).unwrap_or(&[]);
+
+    rsx! {
+        DocsShell {
+            brand_name: "${CRATE_NAME}",
+            version: "v0.1.0",
+            layout_mode: mode,
+            page_title: Some(current_page.map(|p| p.title).unwrap_or("${CRATE_NAME} — Documentation")),
+            favicon_href: Some("./favicon.svg"),
+            top_nav: TOP_NAV,
+            github_url: "https://github.com/owner/${CRATE_NAME}",
+            quick_install: "cargo add ${CRATE_NAME}",
+            llms_txt_url: Some("./llms.txt"),
+            nav_groups: NAV_GROUPS,
+            nav_items: NAV_ITEMS,
+            active_id: current,
+            on_select: move |id| {
+                if id == "docs" {
+                    active.set(first_doc_id);
+                } else {
+                    active.set(id);
+                }
+            },
+            toc_items: toc,
+            snapshot_stats: &[SnapshotStat { label: "Engine", value: "dx-docs-md" }],
+            footer: Some(rsx! {
+                DocsFooter {
+                    brand_name: "${CRATE_NAME}",
+                    tagline: "Markdown-first documentation powered by dx-docs-kit.",
+                    columns: FOOTER_COLS,
+                    copyright: "MIT OR Apache-2.0",
+                    on_select: move |id| {
+                        if id == "docs" {
+                            active.set(first_doc_id);
+                        } else {
+                            active.set(id);
+                        }
+                    },
+                }
+            }),
+            if current == "home" {
+                LandingHero {
+                    eyebrow: Some("Markdown-First · Dioxus 0.8"),
+                    title: "Build fast with ${CRATE_NAME}.",
+                    description: "Every Markdown file in ${CONTENT_DIR}/ compiles at build time with syntax highlighting, auto-TOC, and zero WASM parser bloat.",
+                    command: Some("cargo add ${CRATE_NAME}"),
+                    primary_label: "Read the Docs →",
+                    on_primary: move |_| active.set(first_doc_id),
+                }
+            } else if let Some(page) = current_page {
+                MarkdownPage { page: *page }
+            }
+        }
+    }
+}
+EOF
+else
+  cat > "${DOCS_DIR}/src/main.rs" <<EOF
 use dioxus::prelude::*;
 use dx_docs_kit::prelude::*;
 
@@ -174,6 +380,7 @@ fn App() -> Element {
     }
 }
 EOF
+fi
 
 if [ ! -f ".github/workflows/pages.yml" ]; then
   cat > ".github/workflows/pages.yml" <<EOF
@@ -196,5 +403,11 @@ EOF
 fi
 
 echo "Done! Next steps:"
-echo "  1. cd ${DOCS_DIR} && dx serve --web"
-echo "  2. Push to main — GitHub Actions will publish to gh-pages automatically."
+if [ "$MODE" = "markdown" ]; then
+  echo "  1. Drop .md files into ./${CONTENT_DIR}/ (frontmatter: id, title, group, order, description)"
+  echo "  2. cd ${DOCS_DIR} && dx serve --web"
+  echo "  3. Push to main — GitHub Actions builds and publishes to gh-pages automatically."
+else
+  echo "  1. cd ${DOCS_DIR} && dx serve --web"
+  echo "  2. Push to main — GitHub Actions publishes to gh-pages automatically."
+fi
