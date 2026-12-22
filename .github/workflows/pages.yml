@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
+    name: Build & Check (Rust + WASM)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +60,24 @@ jobs:
           fi
           cp SKILL.md dist-pages/SKILL.md
           cp dist-pages/index.html dist-pages/404.html
+      - name: Upload built dist-pages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-pages
+          path: dist-pages
+          retention-days: 1
 
+  playwright:
+    name: Playwright E2E, Mobile & WCAG 2.1 AA
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download built dist-pages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-pages
+          path: dist-pages
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -83,15 +101,36 @@ jobs:
         if: steps.cache-pw-browser.outputs.cache-hit != 'true'
         working-directory: playwright
         run: npx playwright install chromium --with-deps
-      - name: Run fast Playwright E2E, Landing, Mobile, Isolation, WCAG 2.1 AA & Screenshots
+      - name: Run Playwright suite & capture README screenshots
         working-directory: playwright
         env:
           BASE_PATH: ${{ github.event.repository.name }}
           CAPTURE_SCREENSHOTS: "1"
         run: npm test
+      - name: Upload captured screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-screenshots
+          path: dist-pages/screenshots
+          retention-days: 1
 
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [build, playwright]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built dist-pages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-pages
+          path: dist-pages
+      - name: Download captured screenshots
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-screenshots
+          path: dist-pages/screenshots
       - name: Publish to gh-pages branch
-        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

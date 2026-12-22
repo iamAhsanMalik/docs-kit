@@ -244,7 +244,7 @@ pub fn PreviewWindow(
                 role: "tabpanel",
                 class: "{body_class}",
                 if is_code {
-                    pre { class: "kit-code-block",
+                    pre { class: "kit-code-block", tabindex: "0",
                         code { "{code}" }
                     }
                 } else if let Some(src) = iframe_src {

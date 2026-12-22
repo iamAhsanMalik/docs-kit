@@ -52,7 +52,7 @@ pub fn LandingHero(
                 if let Some(cmd) = command {
                     div { class: "dx-hero-command",
                         span { class: "dx-hero-prompt", "aria-hidden": "true", "$" }
-                        code { "{cmd}" }
+                        code { tabindex: "0", "{cmd}" }
                         button {
                             r#type: "button",
                             class: if is_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
