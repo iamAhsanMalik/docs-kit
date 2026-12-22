@@ -1,27 +1,40 @@
 # dx-docs-kit
 
-> Conflict-free Dioxus 0.8 documentation design system based on `dioxus-ui` — `@layer dx-kit.*` & `@scope` demo isolation, 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL i18n, interactive `ShowcaseGrid`, GPUI `PreviewWindow` (with Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), rich documentation primitives, and zero `document::eval`.
+> Conflict-free Dioxus 0.8 documentation design system based on `dioxus-ui`. Ships a 3-column Linear/Vercel Geist `DocsShell`, `@layer dx-kit.*` + `@scope` CSS demo isolation, multi-version & multi-language/RTL switchers with scalable mobile drill-down sheets, filterable `ShowcaseGrid`, GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), typed WASM clipboard copy with auto-reset, theme persistence, and zero `document::eval`.
 
-## Links
-- Live Site: https://iamahsanmalik.github.io/docs-kit/
-- Repository: https://github.com/iamAhsanMalik/docs-kit
-- AI Agent Skill: https://iamahsanmalik.github.io/docs-kit/SKILL.md
+## Primary Resources
+- [Live Documentation](https://iamahsanmalik.github.io/docs-kit/): Interactive preview, live RTL/version switcher, and hostile-CSS isolation proof
+- [AI Agent Skill (SKILL.md)](https://iamahsanmalik.github.io/docs-kit/SKILL.md): Complete setup, component reference, and GitHub Pages CI recipe
+- [GitHub Repository](https://github.com/iamAhsanMalik/docs-kit): Source crate, preview app, and Playwright test suite
 
 ## One-Click AI Skill Install
 ```bash
 curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md
 ```
 
-## Cargo Features
-- `default = ["dioxus-ui-theme"]`
-- `tailwind` (opt-in)
-- `legacy-css` (opt-in)
+## Cargo Dependency & Features
+```toml
+[dependencies]
+dioxus = { version = "=0.8.0-alpha.4", git = "https://github.com/DioxusLabs/dioxus", rev = "d2a18ae3dc7a4cf51ed684e074e38590a46334ee", default-features = true, features = ["web"] }
+dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
+```
+- `default = ["dioxus-ui-theme"]`: `dx-components-theme.css` variables + conflict-free layered `kit-bridge.css`
+- `default-features = false`: pure layered `kit-bridge.css` only (zero external theme variables)
+- `tailwind`: opt-in Tailwind v4 utilities (disabled by default to avoid consumer collisions)
+- `legacy-css`: opt-in legacy `main.css` / `linear-shell.css` / `hero.css`
 
-## Public API (`dx_docs_kit::prelude`)
-- `DocsShell`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
-- `DocsHero`
-- `PreviewWindow` (`viewport_controls`, `iframe_src`, `iframe_height`, `on_reset`, `data-dx-demo-boundary`)
-- `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`
-- `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`
-- `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`
-- `ColorTheme`, `AccentTheme`
+## Prelude Exports (`use dx_docs_kit::prelude::*;`)
+- Shell & Navigation: `DocsShell`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
+- Hero & Showcase: `DocsHero`, `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`
+- Preview Chrome: `PreviewWindow` (`title`, `code`, `viewport_controls`, `iframe_src`, `iframe_height`, `on_reset`, `children`)
+- Docs Primitives: `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`
+- API Tables & Code: `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`
+- Theme: `ColorTheme`, `AccentTheme`
+- Browser Utilities (`dx_docs_kit::browser`): `copy_text`, `sleep_ms`, `scroll_to_top`, `load_theme`, `save_theme`, `load_accent`, `save_accent`
+
+## Core CSS Tokens (`assets/kit-bridge.css`)
+All styles live in `@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell;`. Element resets stop at `[data-dx-demo-boundary]` via `@scope`.
+- Surfaces: `--kit-bg`, `--kit-surface-1`, `--kit-surface-2`, `--kit-surface-3`, `--kit-surface-4`
+- Strokes & Text: `--kit-border`, `--kit-border-strong`, `--kit-fg`, `--kit-fg-2`, `--kit-fg-4`, `--kit-muted`
+- Accents: `--kit-accent`, `--kit-accent-hover`, `--kit-accent-text`, `--kit-accent-soft`, `--kit-accent-fg`
+- Typography: `--kit-mono` (`Geist Mono`), UI (`Geist`)

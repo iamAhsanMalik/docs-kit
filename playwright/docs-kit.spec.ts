@@ -1,0 +1,176 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+async function waitForShellReady(page: Page) {
+  await page.goto("./");
+  await expect(page.locator(".dx-app-shell")).toBeVisible();
+  await page.waitForFunction(() => {
+    const links = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+    ).filter((l) => {
+      try {
+        return new URL(l.href, location.href).origin === location.origin;
+      } catch {
+        return false;
+      }
+    });
+    const shell = document.querySelector(".dx-app-shell");
+    return (
+      links.length > 0 &&
+      links.every((l) => Boolean(l.sheet)) &&
+      shell !== null &&
+      getComputedStyle(shell).backgroundColor !== "rgba(0, 0, 0, 0)"
+    );
+  });
+}
+
+test.describe("dx-docs-kit Core UX, Isolation & Mobile Suite", () => {
+  test("desktop layout has zero horizontal overflow and sidebar tree toggles cleanly", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await waitForShellReady(page);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // Collapse and re-expand a parent sidebar group
+    const firstGroupBtn = page.locator(".dx-sidebar-cat-btn").first();
+    await expect(firstGroupBtn).toHaveAttribute("aria-expanded", "true");
+    await firstGroupBtn.click();
+    await expect(firstGroupBtn).toHaveAttribute("aria-expanded", "false");
+    await firstGroupBtn.click();
+    await expect(firstGroupBtn).toHaveAttribute("aria-expanded", "true");
+
+    // Sidebar filter + clear button
+    const filter = page.locator(".dx-sidebar-filter").first();
+    await filter.fill("Isolation");
+    await expect(page.locator(".dx-docs-sidebar-link", { hasText: "CSS Isolation" })).toBeVisible();
+    await page.locator(".dx-sidebar-filter-clear").first().click();
+    await expect(filter).toHaveValue("");
+  });
+
+  test("theme and accent persist across reload via localStorage", async ({ page }) => {
+    await waitForShellReady(page);
+
+    const shell = page.locator(".dx-app-shell");
+    await expect(shell).toHaveAttribute("data-theme", "dark");
+
+    await page.getByTestId("toggle-theme").click();
+    await expect(shell).toHaveAttribute("data-theme", "light");
+
+    await page.getByRole("button", { name: "Emerald accent" }).click();
+    await expect(shell).toHaveAttribute("data-accent", "emerald");
+
+    await page.reload();
+    await expect(shell).toHaveAttribute("data-theme", "light");
+    await expect(shell).toHaveAttribute("data-accent", "emerald");
+  });
+
+  test("Cmd+K / Ctrl+K palette supports arrow-key + Enter navigation", async ({ page }) => {
+    await waitForShellReady(page);
+
+    await page.keyboard.press("Control+k");
+    const dialog = page.locator(".kit-cmd-dialog");
+    await expect(dialog).toBeVisible();
+
+    const input = dialog.locator(".kit-cmd-input");
+    await input.fill("Isolation");
+    await input.press("Enter");
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Zero-Conflict CSS Isolation" })).toBeVisible();
+  });
+
+  test("copy button works and triggers copied feedback state", async ({ page }) => {
+    await waitForShellReady(page);
+
+    const copyBtn = page.locator(".dx-hero-command .kit-copy-icon-btn");
+    await copyBtn.click();
+    await expect(copyBtn).toHaveAttribute("data-copied", "true");
+  });
+
+  test("CSS isolation keeps unlayered demo bullets and custom button styles intact", async ({
+    page,
+  }) => {
+    await waitForShellReady(page);
+
+    await page.locator(".dx-docs-sidebar-link", { hasText: "CSS Isolation" }).click();
+    const demoCard = page.locator("[data-dx-demo-boundary] .hostile-demo-card");
+    await expect(demoCard).toBeVisible();
+
+    const styles = await demoCard.evaluate((el) => {
+      const ul = el.querySelector("ul")!;
+      const btn = el.querySelector(".hostile-btn")!;
+      return {
+        listStyleType: getComputedStyle(ul).listStyleType,
+        btnBg: getComputedStyle(btn).backgroundColor,
+      };
+    });
+
+    expect(styles.listStyleType).toBe("disc");
+    expect(styles.btnBg).toBe("rgb(245, 158, 11)");
+  });
+
+  test("mobile (390x844): zero overflow, bottom-sheet search, and scalable drill-down Version/Language sheets", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await waitForShellReady(page);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // Search opens as a bottom-anchored native sheet
+    await page.locator(".dx-mobile-bottom-nav button", { hasText: "Search" }).click();
+    const cmdDialog = page.locator(".kit-cmd-dialog");
+    await expect(cmdDialog).toBeVisible();
+    await expect(cmdDialog.locator(".kit-cmd-handle")).toBeVisible();
+    const box = await cmdDialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y + box!.height).toBeGreaterThanOrEqual(830);
+    await page.keyboard.press("Escape");
+    await expect(cmdDialog).toBeHidden();
+
+    // Theme sheet -> drill-down Version sub-sheet
+    await page.locator(".dx-mobile-bottom-nav button", { hasText: "Theme" }).click();
+    await page.getByTestId("mobile-version-row").click();
+    await expect(page.locator(".dx-sheet-title")).toHaveText("Select Version");
+    await page.locator(".dx-sheet-list-row", { hasText: "v0.1.0" }).click();
+    await expect(page.getByTestId("mobile-version-row")).toContainText("v0.1.0");
+
+    // Drill-down searchable Language sub-sheet -> switch to Urdu (RTL)
+    await page.getByTestId("mobile-locale-row").click();
+    await expect(page.locator(".dx-sheet-title")).toHaveText("Select Language");
+    const langSearch = page.getByRole("searchbox", { name: "Search languages" });
+    await expect(langSearch).toBeVisible();
+    await langSearch.fill("ur");
+    await page.locator(".dx-sheet-list-row", { hasText: "اردو" }).click();
+
+    const shell = page.locator(".dx-app-shell");
+    await expect(shell).toHaveAttribute("dir", "rtl");
+    await expect(shell).toHaveAttribute("lang", "ur");
+  });
+
+  test("WCAG 2.1 AA accessibility passes in dark and light themes", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await waitForShellReady(page);
+
+    const darkResults = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(darkResults.violations).toEqual([]);
+
+    await page.getByTestId("toggle-theme").click();
+    await expect(page.locator(".dx-app-shell")).toHaveAttribute("data-theme", "light");
+
+    const lightResults = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(lightResults.violations).toEqual([]);
+  });
+});

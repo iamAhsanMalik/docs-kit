@@ -57,6 +57,36 @@ jobs:
           fi
           cp SKILL.md dist-pages/SKILL.md
           cp dist-pages/index.html dist-pages/404.html
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cache Playwright npm dependencies
+        id: cache-pw-deps
+        uses: actions/cache@v4
+        with:
+          path: playwright/node_modules
+          key: pw-deps-${{ runner.os }}-${{ hashFiles('playwright/package.json') }}
+      - name: Install Playwright npm dependencies (cache miss only)
+        if: steps.cache-pw-deps.outputs.cache-hit != 'true'
+        working-directory: playwright
+        run: npm install --no-audit --no-fund
+      - name: Cache Playwright Chromium browser
+        id: cache-pw-browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-${{ runner.os }}-${{ hashFiles('playwright/package.json') }}
+      - name: Install Playwright Chromium (cache miss only)
+        if: steps.cache-pw-browser.outputs.cache-hit != 'true'
+        working-directory: playwright
+        run: npx playwright install chromium --with-deps
+      - name: Run fast Playwright E2E, Mobile, Isolation & WCAG 2.1 AA suite
+        working-directory: playwright
+        env:
+          BASE_PATH: ${{ github.event.repository.name }}
+        run: npm test
+
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:

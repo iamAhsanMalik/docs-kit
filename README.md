@@ -1,6 +1,6 @@
 # dx-docs-kit
 
-Shared, **conflict-free** Dioxus 0.8 documentation design system based on `dioxus-ui` — engineered with CSS `@layer dx-kit.*` + `@scope` demo isolation, 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL localization, filterable `ShowcaseGrid`, GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), rich docs primitives, and zero `document::eval`.
+Shared, **conflict-free** Dioxus 0.8 documentation design system based on `dioxus-ui` — engineered with CSS `@layer dx-kit.*` + `@scope` demo isolation, 3-column Linear/Geist `DocsShell`, multi-version switcher, multi-language / RTL localization with scalable mobile drill-down sheets, filterable `ShowcaseGrid`, GPUI `PreviewWindow` (Desktop/Tablet/Mobile viewports + optional `iframe_src` sandbox), rich docs primitives, and zero `document::eval`.
 
 - **Live Docs (GitHub Pages):** https://iamahsanmalik.github.io/docs-kit/
 - **One-Click AI Skill (`SKILL.md`):** https://iamahsanmalik.github.io/docs-kit/SKILL.md
@@ -30,15 +30,22 @@ dx-docs-kit = { git = "https://github.com/iamAhsanMalik/docs-kit" }
 
 ## Highlights
 
-- **3-Column `DocsShell`:** Sticky glass navbar, 256px sidebar with 58px collapsible icon rail, 960px editorial stage, sticky right rail (`ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`, `AI & LLM READY`), `⌘K` Command Palette, and mobile 4-tab bottom sheets.
-- **Multi-Version & Multi-Language (LTR + RTL):** Pass `versions`, `locales`, and `ShellLabels` to enable navbar & mobile switchers with automatic `dir="rtl"` and logical CSS mirroring.
+- **3-Column `DocsShell`:** Sticky glass navbar, 256px sidebar with rotating SVG chevrons, connected tree guides & 58px collapsible icon rail, 960px editorial stage, sticky right rail (`ON THIS PAGE`, 1-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`, `AI & LLM READY`), `⌘K` Command Palette (with `↑`/`↓`/`Enter` & mobile bottom-sheet adaptation), and mobile 4-tab bottom sheets.
+- **Scalable Multi-Version & Multi-Language (LTR + RTL):** Scrollable navbar dropdowns on desktop and iOS/Linear-style drill-down searchable Version & Language sub-sheets on mobile — handles 20+ languages or versions cleanly with automatic `dir="rtl"` mirroring.
 - **Showcase Catalog:** Drop in `ShowcaseGrid` + `ShowcaseCard` for category-filtered, searchable visual catalogs.
-- **GPUI `PreviewWindow`:** Segmented `DEMO` / `CODE` tabs, live Desktop / Tablet (720px) / Mobile (390px) viewport switcher, `@scope` demo boundary, optional `iframe_src`, one-click `Copy`, `Reset`, and `Expand` / `Esc` fullscreen.
+- **GPUI `PreviewWindow`:** Segmented `DEMO` / `CODE` tabs, live Desktop / Tablet (720px) / Mobile (390px) viewport switcher, `@scope` demo boundary, optional `iframe_src`, working `Copy`, `Reset`, and `Expand` / `Esc` fullscreen.
 - **Documentation Primitives:** `DocHeader` (with Copy-as-Markdown for LLMs), `Callout`, `Steps` / `Step`, `CodeTabs`, `CopyCommand`, `CardGrid`, `FeatureCard`, `PropsTable`, `PartsTable`, and `CodeBlock`.
 
-## Local Preview
+## Local Preview & Fast Playwright Tests
 
 ```bash
 cd preview
 dx serve --web
+```
+
+Run the Playwright E2E, mobile, CSS isolation, and WCAG 2.1 AA suite (installs Chromium once, executes in seconds against the built bundle):
+
+```bash
+cd preview && dx bundle --web --release
+cd ../playwright && npm install && npm run install:browsers && npm test
 ```
