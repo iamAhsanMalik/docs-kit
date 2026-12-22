@@ -160,8 +160,8 @@
     --kit-fg-2: #ececef;
     --kit-fg-4: #d4d4d8;
     --kit-muted: #a1a1aa;
-    --kit-navbar-bg: rgba(9, 9, 11, 0.84);
-    --kit-bottom-nav-bg: rgba(9, 9, 11, 0.92);
+    --kit-navbar-bg: #09090b;
+    --kit-bottom-nav-bg: #09090b;
     --kit-grid-dot: rgba(255, 255, 255, 0.075);
     --kit-specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --kit-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -208,8 +208,8 @@
     --kit-fg-2: #18181b;
     --kit-fg-4: #3f3f46;
     --kit-muted: #52525b;
-    --kit-navbar-bg: rgba(255, 255, 255, 0.86);
-    --kit-bottom-nav-bg: rgba(255, 255, 255, 0.92);
+    --kit-navbar-bg: #ffffff;
+    --kit-bottom-nav-bg: #ffffff;
     --kit-grid-dot: rgba(9, 9, 11, 0.085);
     --kit-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
     --kit-shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
@@ -403,7 +403,7 @@
     color: var(--kit-fg);
   }
 
-  /* Top Navbar (54px sticky glass) */
+  /* Top Navbar (54px solid sticky — zero bleed-through) */
   .dx-app-shell .dx-preview-navbar {
     position: sticky;
     top: 0;
@@ -412,8 +412,6 @@
     width: 100%;
     max-width: 100%;
     background: var(--kit-navbar-bg);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
     border-bottom: 1px solid var(--kit-border);
   }
 
@@ -580,7 +578,7 @@
 
   .dx-app-shell .dx-combobox-input:focus,
   .dx-app-shell .dx-combobox-input:focus-visible {
-    outline: none;
+    outline: none !important;
     border-color: var(--kit-accent);
     box-shadow: var(--kit-focus-ring);
   }
@@ -1230,10 +1228,10 @@
 
   .dx-app-shell .dx-sidebar-filter:focus,
   .dx-app-shell .dx-sidebar-filter:focus-visible {
+    outline: none !important;
     border-color: var(--kit-accent);
     background: var(--kit-surface-2);
     box-shadow: var(--kit-focus-ring);
-    outline: none;
   }
 
   .dx-app-shell .dx-sidebar-filter::placeholder {
@@ -1797,6 +1795,7 @@
     min-width: 0;
     overflow-x: auto;
     white-space: nowrap;
+    border-radius: var(--kit-radius-xs);
   }
 
   .dx-app-shell .kit-rail-cmd-prompt {
@@ -2005,6 +2004,7 @@
     padding-right: 0;
     font-size: 0.8rem;
     white-space: nowrap;
+    border-radius: var(--kit-radius-xs);
   }
 
   .dx-app-shell .dx-hero-prompt {
@@ -2457,7 +2457,7 @@
 
   .dx-app-shell .kit-showcase-search:focus,
   .dx-app-shell .kit-showcase-search:focus-visible {
-    outline: none;
+    outline: none !important;
     border-color: var(--kit-accent);
     box-shadow: var(--kit-focus-ring);
   }
@@ -2954,15 +2954,15 @@
     background: transparent;
     color: var(--kit-fg);
     font-size: 0.92rem;
-    outline: none;
-    box-shadow: none;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .dx-app-shell .kit-cmd-input:focus,
   .dx-app-shell .kit-cmd-input:focus-visible {
-    outline: none;
-    box-shadow: none;
-    border-color: transparent;
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
   }
 
   .dx-app-shell .kit-cmd-list {
@@ -3414,8 +3414,6 @@
       width: 100%;
       padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
       background: var(--kit-bottom-nav-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--kit-border);
     }
     .dx-app-shell .dx-mobile-nav-item {
