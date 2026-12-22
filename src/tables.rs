@@ -1,6 +1,9 @@
-//! Reusable API reference tables and code cards.
+//! Reusable API reference tables and copyable code cards.
 
 use dioxus::prelude::*;
+
+const COPY_JS: &str =
+    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
 
 /// Row for [`PropsTable`].
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,7 +29,7 @@ pub struct PartRow {
     pub desc: &'static str,
 }
 
-/// Framed monospace code snippet card.
+/// Framed monospace code snippet card with one-click copy button.
 #[component]
 pub fn CodeBlock(
     /// Filename or language label in the card header.
@@ -34,9 +37,24 @@ pub fn CodeBlock(
     /// Source code text.
     code: &'static str,
 ) -> Element {
+    let mut copied = use_signal(|| false);
+    let is_copied = *copied.read();
+
     rsx! {
         div { class: "kit-code-card",
-            div { class: "kit-code-card-head", "{title}" }
+            div { class: "kit-code-card-head",
+                span { "{title}" }
+                button {
+                    r#type: "button",
+                    class: if is_copied { "kit-copy-btn kit-copy-btn--copied" } else { "kit-copy-btn" },
+                    title: "Copy code",
+                    "data-copied": if is_copied { "true" } else { "false" },
+                    "data-copy-text": "{code}",
+                    "onclick": COPY_JS,
+                    onclick: move |_| copied.set(true),
+                    if is_copied { "Copied" } else { "Copy" }
+                }
+            }
             pre { class: "kit-code-block",
                 code { "{code}" }
             }

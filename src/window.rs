@@ -1,9 +1,29 @@
-//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, `Reset`, `Expand` / `Escape`).
+//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, viewport switcher, `Copy`, `Reset`, `Expand` / `Escape`).
 
 use dioxus::prelude::*;
 
-/// Interactive GPUI-style window frame with `DEMO` / `CODE` tabs, optional `Reset`,
-/// and `Expand` / `Escape` fullscreen preview.
+const COPY_JS: &str =
+    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ViewportMode {
+    Desktop,
+    Tablet,
+    Mobile,
+}
+
+impl ViewportMode {
+    fn stage_class(self) -> &'static str {
+        match self {
+            ViewportMode::Desktop => "kit-preview-stage kit-preview-stage--desktop",
+            ViewportMode::Tablet => "kit-preview-stage kit-preview-stage--tablet",
+            ViewportMode::Mobile => "kit-preview-stage kit-preview-stage--mobile",
+        }
+    }
+}
+
+/// Interactive GPUI-style window frame with `DEMO` / `CODE` tabs, Desktop/Tablet/Mobile
+/// viewport simulation, one-click `Copy`, optional `Reset`, and `Expand` / `Escape` fullscreen.
 #[component]
 pub fn PreviewWindow(
     /// Title centered in the top window chrome bar.
@@ -13,14 +33,21 @@ pub fn PreviewWindow(
     /// Optional reset handler rendered as a `Reset` button in the chrome bar.
     #[props(default)]
     on_reset: Option<EventHandler<()>>,
+    /// Show Desktop / Tablet / Mobile viewport width switcher in the `DEMO` tab.
+    #[props(default = true)]
+    viewport_controls: bool,
     /// Live preview content rendered in the `DEMO` tab.
     children: Element,
 ) -> Element {
     let mut tab = use_signal(|| "demo");
     let mut fullscreen = use_signal(|| false);
+    let mut viewport = use_signal(|| ViewportMode::Desktop);
+    let mut copied = use_signal(|| false);
 
     let is_code = *tab.read() == "code";
     let is_fs = *fullscreen.read();
+    let cur_vp = *viewport.read();
+    let is_copied = *copied.read();
 
     rsx! {
         div {
@@ -62,6 +89,66 @@ pub fn PreviewWindow(
                 }
                 span { class: "kit-window-title", "{title}" }
                 div { class: "kit-window-actions",
+                    if viewport_controls && !is_code {
+                        div { class: "kit-viewport-group", role: "group", "aria-label": "Preview viewport size",
+                            button {
+                                r#type: "button",
+                                class: if cur_vp == ViewportMode::Desktop { "kit-viewport-btn kit-viewport-btn--active" } else { "kit-viewport-btn" },
+                                title: "Desktop width (100%)",
+                                "aria-label": "Desktop preview width",
+                                "aria-pressed": if cur_vp == ViewportMode::Desktop { "true" } else { "false" },
+                                onclick: move |_| viewport.set(ViewportMode::Desktop),
+                                svg {
+                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                    stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                    "aria-hidden": "true",
+                                    rect { x: "2", y: "3", width: "20", height: "14", rx: "2" }
+                                    line { x1: "8", y1: "21", x2: "16", y2: "21" }
+                                    line { x1: "12", y1: "17", x2: "12", y2: "21" }
+                                }
+                            }
+                            button {
+                                r#type: "button",
+                                class: if cur_vp == ViewportMode::Tablet { "kit-viewport-btn kit-viewport-btn--active" } else { "kit-viewport-btn" },
+                                title: "Tablet width (720px)",
+                                "aria-label": "Tablet preview width",
+                                "aria-pressed": if cur_vp == ViewportMode::Tablet { "true" } else { "false" },
+                                onclick: move |_| viewport.set(ViewportMode::Tablet),
+                                svg {
+                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                    stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                    "aria-hidden": "true",
+                                    rect { x: "4", y: "2", width: "16", height: "20", rx: "2" }
+                                    line { x1: "12", y1: "18", x2: "12.01", y2: "18" }
+                                }
+                            }
+                            button {
+                                r#type: "button",
+                                class: if cur_vp == ViewportMode::Mobile { "kit-viewport-btn kit-viewport-btn--active" } else { "kit-viewport-btn" },
+                                title: "Mobile width (390px)",
+                                "aria-label": "Mobile preview width",
+                                "aria-pressed": if cur_vp == ViewportMode::Mobile { "true" } else { "false" },
+                                onclick: move |_| viewport.set(ViewportMode::Mobile),
+                                svg {
+                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                    stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                    "aria-hidden": "true",
+                                    rect { x: "6", y: "2", width: "12", height: "20", rx: "2" }
+                                    line { x1: "12", y1: "18", x2: "12.01", y2: "18" }
+                                }
+                            }
+                        }
+                    }
+                    button {
+                        r#type: "button",
+                        class: if is_copied { "kit-pill-btn kit-copy-btn--copied" } else { "kit-pill-btn" },
+                        title: "Copy snippet",
+                        "data-copied": if is_copied { "true" } else { "false" },
+                        "data-copy-text": "{code}",
+                        "onclick": COPY_JS,
+                        onclick: move |_| copied.set(true),
+                        if is_copied { "Copied" } else { "Copy" }
+                    }
                     if let Some(reset_cb) = on_reset {
                         button {
                             r#type: "button",
@@ -139,7 +226,9 @@ pub fn PreviewWindow(
                         code { "{code}" }
                     }
                 } else {
-                    {children}
+                    div { class: "{cur_vp.stage_class()}",
+                        {children}
+                    }
                 }
             }
         }

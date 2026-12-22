@@ -2,8 +2,12 @@
 
 use dioxus::prelude::*;
 
+const COPY_JS: &str =
+    "if(navigator.clipboard){navigator.clipboard.writeText(this.dataset.copyText).catch(function(){});}";
+
 /// Hero header rendered with `.dx-hero-shell` glow, eyebrow badge,
-/// display title, summary, `$` CLI install command, and primary/secondary CTAs.
+/// display title, summary, one-click copyable `$` CLI install command,
+/// and primary/secondary CTAs.
 #[component]
 pub fn DocsHero(
     /// Small eyebrow/subtitle text above the main title.
@@ -25,6 +29,9 @@ pub fn DocsHero(
     #[props(default)]
     on_secondary: Option<EventHandler<()>>,
 ) -> Element {
+    let mut copied = use_signal(|| false);
+    let is_copied = *copied.read();
+
     rsx! {
         section { id: "overview-hero", class: "dx-hero-shell", "aria-label": "{title}",
             div { class: "dx-hero-heading",
@@ -38,6 +45,32 @@ pub fn DocsHero(
             div { class: "dx-hero-command",
                 span { class: "dx-hero-prompt", "aria-hidden": "true", "$" }
                 code { "{command}" }
+                button {
+                    r#type: "button",
+                    class: if is_copied { "kit-copy-icon-btn kit-copy-btn--copied" } else { "kit-copy-icon-btn" },
+                    title: if is_copied { "Copied!" } else { "Copy install command" },
+                    "aria-label": if is_copied { "Copied install command" } else { "Copy install command" },
+                    "data-copied": if is_copied { "true" } else { "false" },
+                    "data-copy-text": "{command}",
+                    "onclick": COPY_JS,
+                    onclick: move |_| copied.set(true),
+                    if is_copied {
+                        svg {
+                            width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                            stroke: "currentColor", stroke_width: "2.2", stroke_linecap: "round", stroke_linejoin: "round",
+                            "aria-hidden": "true",
+                            polyline { points: "20 6 9 17 4 12" }
+                        }
+                    } else {
+                        svg {
+                            width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                            "aria-hidden": "true",
+                            rect { x: "9", y: "9", width: "13", height: "13", rx: "2" }
+                            path { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }
+                        }
+                    }
+                }
             }
             div { class: "dx-hero-cta",
                 button {
