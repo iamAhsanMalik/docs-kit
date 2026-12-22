@@ -298,6 +298,7 @@ const SNAPSHOT_STATS: &[SnapshotStat] = &[
 const CRATE_MODULES: &[PartRow] = &[
     PartRow { name: "dx_docs_kit::shell", role: "Layout & Chrome", desc: "DocsShell, ShellMode, TopNavItem, Announcement, RailPromo, NavEntry, TocEntry, SnapshotStat, VersionOption, LocaleOption, ShellLabels." },
     PartRow { name: "dx_docs_kit::landing", role: "Marketing & Portfolio", desc: "LandingHero, MetricStrip, MetricItem, BuiltWithGrid, BuiltWithItem, DocsFooter, FooterColumn, FooterLink." },
+    PartRow { name: "dx_docs_kit::markdown", role: "Markdown IR", desc: "DocPage, DocBlock, MarkdownPage with .kit-prose typography and live component slots." },
     PartRow { name: "dx_docs_kit::hero", role: "Docs Banner", desc: "DocsHero editorial hero with eyebrow dot, CLI copy bar, and primary/secondary CTAs." },
     PartRow { name: "dx_docs_kit::window", role: "Live Preview", desc: "PreviewWindow with DEMO/CODE tabs, Desktop/Tablet/Mobile presets, @scope isolation, iframe_src, Copy, Reset, and edge-to-edge Fullscreen." },
     PartRow { name: "dx_docs_kit::showcase", role: "Catalog", desc: "ShowcaseGrid, ShowcaseCard, ShowcaseItem for category-filtered, searchable visual galleries." },
@@ -406,7 +407,7 @@ Run `curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-c
 
 const REFERENCE_MD: &str = r#"# dx-docs-kit API Reference
 
-- Modules: `shell`, `landing`, `hero`, `window`, `showcase`, `docs`, `tables`, `theme`, `browser`
+- Modules: `shell`, `landing`, `markdown`, `hero`, `window`, `showcase`, `docs`, `tables`, `theme`, `browser`
 - Features: `dioxus-ui-theme` (default), `tailwind` (opt-in), `legacy-css` (opt-in)
 - CSS Tokens: `--kit-radius-xs..xl`, `--kit-bg`, `--kit-surface-1..4`, `--kit-border`, `--kit-accent`, `--kit-focus-ring`, `--kit-font-sans`, `--kit-font-mono`
 "#;
@@ -752,8 +753,8 @@ fn App() -> Element {
 
                     section { class: "dx-doc-section",
                         h2 { "Designed for Any Rust or Dioxus Project" }
-                        p { "Whether you are documenting a programming language, a UI library, a CLI, or a portfolio of apps, dx-docs-kit adapts without fighting your CSS." }
-                        CardGrid {
+                        p { "Whether you are documenting a programming language, a UI library, a CLI, or a portfolio of apps, dx-docs-kit adapts cleanly without fighting your styles." }
+                        div { class: "kit-bento-grid",
                             FeatureCard {
                                 eyebrow: "Zero-Conflict CSS",
                                 title: "@layer + @scope Demo Isolation",
@@ -773,11 +774,42 @@ fn App() -> Element {
                                 on_click: move |_| active_page.set("i18n-versions"),
                             }
                             FeatureCard {
+                                eyebrow: "GPUI Previews",
+                                title: "Live Viewport & Code Sandbox",
+                                description: "Desktop, Tablet, and Mobile preview presets, DEMO/CODE tabs, Copy, Reset, iframe sandboxing, and edge-to-edge fullscreen.",
+                                on_click: move |_| active_page.set("preview-window"),
+                            }
+                            FeatureCard {
+                                eyebrow: "Markdown-First IR",
+                                title: "Typed Prose & Component Slots",
+                                description: "Styled .kit-prose typography, Dark/Light syntax highlight tokens, and zero-bloat host-side Markdown compilation.",
+                                on_click: move |_| active_page.set("reference"),
+                            }
+                            FeatureCard {
                                 eyebrow: "30-Second Setup",
                                 title: "init.sh + Reusable Pages CI",
                                 description: "Scaffold a full docs site in one command and deploy via a 10-line reusable GitHub Actions workflow.",
                                 on_click: move |_| active_page.set("installation"),
                             }
+                        }
+                    }
+
+                    section { class: "dx-doc-section",
+                        h2 { "Go Live in 30 Seconds" }
+                        p { "Scaffold a complete Landing + 3-column Docs site with reusable GitHub Pages CI, or hand SKILL.md directly to your AI coding assistant." }
+                        div { class: "kit-quickstart-split",
+                            Steps {
+                                Step { number: "1", title: "Scaffold with one command",
+                                    p { "Creates preview/, optimized WASM release profile, favicon.svg, and a starter Landing + Docs app." }
+                                }
+                                Step { number: "2", title: "Customize branding & pages",
+                                    p { "Pass your logo, top_nav, versions, locales, rail_promo, and footer directly to DocsShell." }
+                                }
+                                Step { number: "3", title: "Push to main",
+                                    p { "The 10-line reusable GitHub Pages workflow builds and publishes automatically." }
+                                }
+                            }
+                            CodeTabs { tabs: SETUP_TABS }
                         }
                     }
 
