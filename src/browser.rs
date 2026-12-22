@@ -18,15 +18,14 @@ pub enum GlobalShortcut {
     Escape,
 }
 
-/// RAII guard that removes the global `window` `keydown` listener on drop.
 #[cfg(target_arch = "wasm32")]
-pub struct GlobalKeyGuard {
+struct GlobalKeyGuardInner {
     window: web_sys::Window,
     closure: wasm_bindgen::closure::Closure<dyn FnMut(web_sys::KeyboardEvent)>,
 }
 
 #[cfg(target_arch = "wasm32")]
-impl Drop for GlobalKeyGuard {
+impl Drop for GlobalKeyGuardInner {
     fn drop(&mut self) {
         use wasm_bindgen::JsCast;
         let _ = self.window.remove_event_listener_with_callback(
@@ -36,8 +35,15 @@ impl Drop for GlobalKeyGuard {
     }
 }
 
-/// No-op RAII guard on non-WASM targets.
+/// Cloneable RAII guard that removes the global `window` `keydown` listener
+/// once the last clone (held by `use_hook`) is dropped on unmount.
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone)]
+pub struct GlobalKeyGuard(#[allow(dead_code)] std::rc::Rc<GlobalKeyGuardInner>);
+
+/// No-op cloneable RAII guard on non-WASM targets.
 #[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
 pub struct GlobalKeyGuard;
 
 /// Attaches a global `window` `keydown` listener for `⌘K` / `Ctrl+K` and `Escape`
@@ -66,7 +72,10 @@ pub fn register_global_shortcuts(
         closure.as_ref().unchecked_ref(),
     );
 
-    Some(GlobalKeyGuard { window, closure })
+    Some(GlobalKeyGuard(std::rc::Rc::new(GlobalKeyGuardInner {
+        window,
+        closure,
+    })))
 }
 
 /// No-op shortcut registration on non-WASM targets.
