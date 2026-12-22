@@ -637,6 +637,7 @@
     width: 100%;
     padding: 7px 10px;
     border-radius: var(--kit-radius-sm);
+    background: transparent;
     color: var(--kit-fg-4);
     font-size: 0.8rem;
     font-weight: 500;
@@ -644,8 +645,13 @@
     transition: background-color 120ms ease, color 120ms ease;
   }
 
+  .dx-app-shell .dx-version-option-selected {
+    color: var(--kit-fg);
+    font-weight: 600;
+  }
+
   .dx-app-shell .dx-version-option:hover,
-  .dx-app-shell .dx-version-option-active {
+  .dx-app-shell .dx-version-option-focused {
     background: var(--kit-surface-4);
     color: var(--kit-fg);
   }
@@ -2254,6 +2260,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     height: 38px;
     padding: 0 18px;
     border-radius: var(--kit-radius-md);
@@ -2264,6 +2271,7 @@
     font-weight: 600;
     text-transform: none;
     letter-spacing: -0.01em;
+    white-space: nowrap;
     transition: background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
   }
 
@@ -2272,6 +2280,29 @@
     background: var(--kit-accent-hover);
     transform: translateY(-1px);
     box-shadow: 0 6px 18px var(--kit-accent-soft);
+  }
+
+  .dx-app-shell .dx-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--kit-radius-md);
+    background: var(--kit-surface-1);
+    color: var(--kit-fg-2);
+    border: 1px solid var(--kit-border);
+    font-size: 0.84rem;
+    font-weight: 550;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .dx-app-shell .dx-btn-secondary:hover {
+    background: var(--kit-surface-4);
+    border-color: var(--kit-border-strong);
+    color: var(--kit-fg);
   }
 
   .dx-app-shell .kit-pill-btn {
@@ -2287,6 +2318,7 @@
     color: var(--kit-fg-4);
     font-size: 0.78rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
 

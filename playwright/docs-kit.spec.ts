@@ -33,7 +33,7 @@ async function enterDocsMode(page: Page) {
 }
 
 test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite", () => {
-  test("landing page renders wide hero (single-line preview chrome), metrics, bento grid, quickstart, Built With, and enters Docs + Reference", async ({
+  test("landing page renders wide hero (single-line preview chrome, equal buttons), metrics, bento grid, Built With, and enters Docs + Reference", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,13 +49,19 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await page.getByRole("button", { name: "Dismiss announcement" }).click();
     await expect(ann).toBeHidden();
 
-    // Landing sections: hero, single-line PreviewWindow chrome, metrics, bento grid, Built With, footer
+    // Landing sections: hero, single-line PreviewWindow chrome, equal-height paired buttons
     await expect(page.locator(".kit-landing-hero")).toBeVisible();
     const heroChromeBox = await page
       .locator(".kit-landing-hero-preview .kit-window-chrome")
       .boundingBox();
     expect(heroChromeBox).not.toBeNull();
     expect(heroChromeBox!.height).toBeLessThanOrEqual(56);
+
+    const decBox = await page.getByRole("button", { name: "- Decrement" }).boundingBox();
+    const incBox = await page.getByRole("button", { name: "+ Increment" }).boundingBox();
+    expect(decBox).not.toBeNull();
+    expect(incBox).not.toBeNull();
+    expect(Math.round(decBox!.height)).toBe(Math.round(incBox!.height));
 
     await expect(page.locator(".kit-metrics-strip .kit-metric-cell")).toHaveCount(4);
     await expect(page.locator(".kit-bento-grid .kit-feature-card")).toHaveCount(6);
@@ -129,7 +135,7 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await expect(filter).toHaveValue("");
   });
 
-  test("desktop Version and Language comboboxes support live search + Enter selection", async ({
+  test("desktop Version and Language comboboxes support live search + Enter selection with zero stuck hover state", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -143,6 +149,11 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     await verInput.fill("0.1");
     await verInput.press("Enter");
     await expect(verTrigger).toContainText("v0.1.0");
+
+    // Re-open and verify v0.2.0 does NOT appear hovered/focused when v0.1.0 is selected
+    await verTrigger.click();
+    await expect(page.locator("#dx-version-listbox .dx-version-option-focused")).toHaveCount(0);
+    await page.keyboard.press("Escape");
 
     // Searchable Language combobox (switch to Urdu RTL)
     const locTrigger = page.getByTestId("desktop-locale-trigger");
