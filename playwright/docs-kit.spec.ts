@@ -93,6 +93,23 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     );
     expect(docsNavWidth).toBe(1920);
 
+    // Showcase page: search bar sits on the left of category tabs with comfortable size
+    await page.locator(".dx-navbar-nav button", { hasText: "Showcase" }).click();
+    const searchBox = await page.locator(".kit-showcase-search").boundingBox();
+    const tabsBox = await page.locator(".kit-showcase-tabs").boundingBox();
+    expect(searchBox).not.toBeNull();
+    expect(tabsBox).not.toBeNull();
+    expect(searchBox!.x).toBeLessThan(tabsBox!.x);
+    expect(searchBox!.width).toBeGreaterThanOrEqual(300);
+    expect(searchBox!.height).toBeGreaterThanOrEqual(34);
+
+    // Filter + clear button works cleanly
+    const showcaseSearch = page.locator(".kit-showcase-search");
+    await showcaseSearch.fill("GPUI");
+    await expect(page.locator(".kit-showcase-card")).toHaveCount(1);
+    await page.locator(".kit-showcase-search-clear").click();
+    await expect(showcaseSearch).toHaveValue("");
+
     // Open full API Reference page from top nav
     await page.locator(".dx-navbar-nav button", { hasText: "Reference" }).click();
     await expect(page).toHaveTitle("API Reference — dx-docs-kit");
