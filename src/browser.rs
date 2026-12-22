@@ -1,5 +1,6 @@
-//! Typed browser utilities for clipboard copy, theme/accent persistence,
-//! scroll restoration, and async UI timers — strictly zero `document::eval`.
+//! Typed browser utilities for clipboard copy, global keyboard shortcuts,
+//! theme/accent persistence, focus management, scroll restoration, and async UI timers —
+//! strictly zero `document::eval`.
 
 use crate::theme::{AccentTheme, ColorTheme};
 
@@ -7,6 +8,91 @@ use crate::theme::{AccentTheme, ColorTheme};
 const THEME_STORAGE_KEY: &str = "dx-docs-kit:theme";
 #[cfg(target_arch = "wasm32")]
 const ACCENT_STORAGE_KEY: &str = "dx-docs-kit:accent";
+
+/// Global keyboard shortcuts handled by [`crate::shell::DocsShell`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GlobalShortcut {
+    /// `⌘K` / `Ctrl+K` command palette toggle.
+    TogglePalette,
+    /// `Escape` key to dismiss active overlays.
+    Escape,
+}
+
+/// RAII guard that removes the global `window` `keydown` listener on drop.
+#[cfg(target_arch = "wasm32")]
+pub struct GlobalKeyGuard {
+    window: web_sys::Window,
+    closure: wasm_bindgen::closure::Closure<dyn FnMut(web_sys::KeyboardEvent)>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for GlobalKeyGuard {
+    fn drop(&mut self) {
+        use wasm_bindgen::JsCast;
+        let _ = self.window.remove_event_listener_with_callback(
+            "keydown",
+            self.closure.as_ref().unchecked_ref(),
+        );
+    }
+}
+
+/// No-op RAII guard on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct GlobalKeyGuard;
+
+/// Attaches a global `window` `keydown` listener for `⌘K` / `Ctrl+K` and `Escape`
+/// so shortcuts work immediately anywhere on the page without needing focus inside the shell.
+#[cfg(target_arch = "wasm32")]
+pub fn register_global_shortcuts(
+    mut on_shortcut: impl FnMut(GlobalShortcut) + 'static,
+) -> Option<GlobalKeyGuard> {
+    use wasm_bindgen::{closure::Closure, JsCast};
+
+    let window = web_sys::window()?;
+    let closure = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(
+        move |evt: web_sys::KeyboardEvent| {
+            let key = evt.key();
+            if key == "Escape" {
+                on_shortcut(GlobalShortcut::Escape);
+            } else if (evt.meta_key() || evt.ctrl_key()) && key.eq_ignore_ascii_case("k") {
+                evt.prevent_default();
+                on_shortcut(GlobalShortcut::TogglePalette);
+            }
+        },
+    );
+
+    let _ = window.add_event_listener_with_callback(
+        "keydown",
+        closure.as_ref().unchecked_ref(),
+    );
+
+    Some(GlobalKeyGuard { window, closure })
+}
+
+/// No-op shortcut registration on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn register_global_shortcuts(
+    _on_shortcut: impl FnMut(GlobalShortcut) + 'static,
+) -> Option<GlobalKeyGuard> {
+    None
+}
+
+/// Focuses the first element matching `selector` in the browser DOM.
+#[cfg(target_arch = "wasm32")]
+pub fn focus_selector(selector: &str) {
+    use wasm_bindgen::JsCast;
+    if let Some(el) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(selector).ok().flatten())
+        .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+    {
+        let _ = el.focus();
+    }
+}
+
+/// No-op DOM focus helper on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn focus_selector(_selector: &str) {}
 
 /// Copies `text` to the system clipboard using the Clipboard API with an
 /// automatic hidden `<textarea>` fallback for non-HTTPS or legacy contexts.
@@ -87,8 +173,8 @@ pub fn scroll_to_top() {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn scroll_to_top() {}
 
-/// Loads the persisted [`ColorTheme`] from `localStorage`, falling back to
-/// `prefers-color-scheme` and defaulting to [`ColorTheme::Dark`].
+/// Loads the persisted [`ColorTheme`] from `localStorage`, defaulting to [`ColorTheme::Dark`]
+/// so initial paint never flashes from dark to light.
 #[cfg(target_arch = "wasm32")]
 pub fn load_theme() -> ColorTheme {
     let Some(window) = web_sys::window() else {
@@ -101,12 +187,6 @@ pub fn load_theme() -> ColorTheme {
                 "light" => ColorTheme::Light,
                 _ => ColorTheme::Dark,
             };
-        }
-    }
-
-    if let Ok(Some(mql)) = window.match_media("(prefers-color-scheme: light)") {
-        if mql.matches() {
-            return ColorTheme::Light;
         }
     }
 

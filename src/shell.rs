@@ -1,9 +1,10 @@
 //! 3-column `dioxus-ui` documentation shell powered by conflict-free layered
 //! `kit-bridge.css` (`@layer dx-kit.*` + `@scope` demo isolation) with:
 //! - Desktop sticky navbar, multi-version dropdown, multi-language / RTL switcher,
-//!   `⌘K` Command Palette (with `↑`/`↓`/`Enter` keyboard nav, auto-adapting into a
-//!   native bottom sheet on mobile), 4 live accent dots, and 58px collapsible icon-rail sidebar
-//! - Persistent theme/accent (`localStorage` + `prefers-color-scheme`) and scroll-to-top navigation
+//!   `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
+//!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
+//!   58px collapsible icon-rail sidebar
+//! - Persistent theme/accent (`localStorage`) and scroll-to-top navigation
 //! - Right rail with `ON THIS PAGE`, one-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`,
 //!   and optional `AI / LLM` skill & `llms.txt` box (plus collapsible mobile TOC)
 //! - Mobile (`<= 820px`) fixed 4-tab bottom navigation bar (`Overview`, `Browse`, `Search`, `Theme`)
@@ -450,6 +451,46 @@ pub fn DocsShell(
     let mut copied_skill = use_signal(|| false);
     let mut last_active_id = use_signal(|| active_id);
 
+    // Register global window listener for Cmd+K / Ctrl+K and Escape (works even when body has focus).
+    let _global_keys = use_hook(move || {
+        browser::register_global_shortcuts(move |action| match action {
+            browser::GlobalShortcut::TogglePalette => {
+                let next = !*cmd_open.peek();
+                if next {
+                    cmd_query.set(String::new());
+                    cmd_selected_idx.set(0);
+                    mobile_sheet.set(MobileSheet::None);
+                    settings_view.set(SettingsView::Main);
+                    version_menu_open.set(false);
+                    locale_menu_open.set(false);
+                }
+                cmd_open.set(next);
+            }
+            browser::GlobalShortcut::Escape => {
+                if *cmd_open.peek() {
+                    cmd_open.set(false);
+                }
+                if *mobile_sheet.peek() != MobileSheet::None {
+                    mobile_sheet.set(MobileSheet::None);
+                    settings_view.set(SettingsView::Main);
+                }
+                if *version_menu_open.peek() {
+                    version_menu_open.set(false);
+                }
+                if *locale_menu_open.peek() {
+                    locale_menu_open.set(false);
+                }
+            }
+        })
+    });
+
+    // Focus the Command Palette input whenever it opens.
+    use_effect(move || {
+        if *cmd_open.read() {
+            browser::focus_selector(".kit-cmd-input");
+        }
+    });
+
     // Persist theme & accent and sync root `<html data-theme>` for overscroll parity.
     use_effect(move || {
         browser::save_theme(*theme.read());
@@ -778,37 +819,6 @@ pub fn DocsShell(
             "data-accent": cur_accent.as_str(),
             dir: if is_rtl { "rtl" } else { "ltr" },
             lang: "{html_lang}",
-            onkeydown: move |evt| {
-                let key = evt.key();
-                if key == Key::Named(NamedKey::Escape) {
-                    if *cmd_open.read() {
-                        cmd_open.set(false);
-                    }
-                    if *mobile_sheet.read() != MobileSheet::None {
-                        mobile_sheet.set(MobileSheet::None);
-                        settings_view.set(SettingsView::Main);
-                    }
-                    if *version_menu_open.read() {
-                        version_menu_open.set(false);
-                    }
-                    if *locale_menu_open.read() {
-                        locale_menu_open.set(false);
-                    }
-                } else if (evt.modifiers().meta() || evt.modifiers().ctrl())
-                    && matches!(key, Key::Character(ref s) if s.eq_ignore_ascii_case("k"))
-                {
-                    evt.prevent_default();
-                    let next = !*cmd_open.read();
-                    if next {
-                        cmd_query.set(String::new());
-                        cmd_selected_idx.set(0);
-                        mobile_sheet.set(MobileSheet::None);
-                        version_menu_open.set(false);
-                        locale_menu_open.set(false);
-                    }
-                    cmd_open.set(next);
-                }
-            },
 
             a { class: "kit-skip-link", href: "#dx-main-content", "Skip to content" }
 
