@@ -2022,14 +2022,10 @@
   .dx-app-shell .kit-rail-cmd-text {
     flex: 1;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     border-radius: var(--kit-radius-xs);
-  }
-
-  .dx-app-shell .kit-rail-cmd-text::-webkit-scrollbar {
-    display: none;
   }
 
   .dx-app-shell .kit-rail-cmd-prompt {
