@@ -586,6 +586,11 @@ pub fn DocsShell(
         })
         .collect();
     let cmd_match_count = cmd_matches.len();
+    let cmd_match_label = if cmd_match_count == 1 {
+        "result"
+    } else {
+        "results"
+    };
     let active_cmd_idx = if cmd_match_count == 0 {
         0
     } else {
@@ -1524,7 +1529,7 @@ pub fn DocsShell(
                             }
                         }
                         div { class: "kit-cmd-footer",
-                            span { "{cmd_match_count} results" }
+                            span { "{cmd_match_count} {cmd_match_label}" }
                             span { class: "kit-cmd-kbd-hints", "↑↓ navigate · ↵ open · esc close" }
                         }
                     }
