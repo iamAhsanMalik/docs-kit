@@ -16,6 +16,8 @@ use std::collections::HashSet;
 use dioxus::prelude::*;
 
 use crate::browser;
+use crate::icons::sidebar_item_icon;
+pub use crate::icons::{NavIcon, render_nav_icon};
 use crate::theme::{AccentTheme, ColorTheme};
 
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
@@ -245,219 +247,6 @@ impl Default for ShellLabels {
     }
 }
 
-/// Returns a distinct 14x14 Lucide-style SVG icon matched to the navigation entry `id`.
-fn sidebar_item_icon(id: &str) -> Element {
-    match id {
-        "installation" | "setup" | "getting-started" => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                polyline { points: "4 17 10 11 4 5" }
-                line { x1: "12", y1: "19", x2: "20", y2: "19" }
-            }
-        },
-        "theming" | "tokens" | "styling" => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                circle { cx: "13.5", cy: "6.5", r: "0.5", fill: "currentColor" }
-                circle { cx: "17.5", cy: "10.5", r: "0.5", fill: "currentColor" }
-                circle { cx: "8.5", cy: "7.5", r: "0.5", fill: "currentColor" }
-                circle { cx: "6.5", cy: "12.5", r: "0.5", fill: "currentColor" }
-                path { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }
-            }
-        },
-        s if s.contains("markdown") || s.contains("prose") || s.contains("mdx") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
-                path { d: "M6 15V9l3 3 3-3v6" }
-                path { d: "M17 9v6" }
-                polyline { points: "15 13 17 15 19 13" }
-            }
-        },
-        s if s.contains("built") || s.contains("portfolio") || s.contains("eco") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M12 2L2 7l10 5 10-5-10-5z" }
-                path { d: "M2 17l10 5 10-5" }
-                path { d: "M2 12l10 5 10-5" }
-            }
-        },
-        s if s.contains("brand") || s.contains("home") || s.contains("landing") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }
-                polyline { points: "9 22 9 12 15 12 15 22" }
-            }
-        },
-        s if s.contains("isolat") || s.contains("css") || s.contains("layer") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                polygon { points: "12 2 2 7 12 12 22 7 12 2" }
-                polyline { points: "2 17 12 22 22 17" }
-                polyline { points: "2 12 12 17 22 12" }
-            }
-        },
-        s if s.contains("skill") || s.contains("ai") || s.contains("llm") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" }
-            }
-        },
-        s if s.contains("i18n") || s.contains("lang") || s.contains("locale") || s.contains("version") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                circle { cx: "12", cy: "12", r: "9" }
-                line { x1: "3", y1: "12", x2: "21", y2: "12" }
-                path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
-            }
-        },
-        s if s.contains("showcase") || s.contains("catalog") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "3", y: "3", width: "7", height: "9", rx: "1" }
-                rect { x: "14", y: "3", width: "7", height: "5", rx: "1" }
-                rect { x: "14", y: "12", width: "7", height: "9", rx: "1" }
-                rect { x: "3", y: "16", width: "7", height: "5", rx: "1" }
-            }
-        },
-        s if s.contains("shell") || s.contains("layout") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "3", y: "3", width: "18", height: "18", rx: "2" }
-                line { x1: "9", y1: "3", x2: "9", y2: "21" }
-                line { x1: "16", y1: "3", x2: "16", y2: "21" }
-            }
-        },
-        s if s.contains("window") || s.contains("preview") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }
-                line { x1: "2", y1: "9", x2: "22", y2: "9" }
-            }
-        },
-        s if s.contains("doc") || s.contains("guide") || s.contains("callout") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" }
-                polyline { points: "14 2 14 8 20 8" }
-                line { x1: "8", y1: "13", x2: "16", y2: "13" }
-                line { x1: "8", y1: "17", x2: "13", y2: "17" }
-            }
-        },
-        s if s.contains("table") || s.contains("props") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "3", y: "3", width: "18", height: "18", rx: "2" }
-                line { x1: "3", y1: "9", x2: "21", y2: "9" }
-                line { x1: "3", y1: "15", x2: "21", y2: "15" }
-                line { x1: "9", y1: "9", x2: "9", y2: "21" }
-            }
-        },
-        s if s.contains("area") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M3 3v18h18" }
-                path { d: "M7 15l4-5 4 3 5-6v10H7z" }
-            }
-        },
-        s if s.contains("bar") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M3 3v18h18" }
-                rect { x: "7", y: "10", width: "3", height: "7", rx: "0.5" }
-                rect { x: "12", y: "6", width: "3", height: "11", rx: "0.5" }
-                rect { x: "17", y: "12", width: "3", height: "5", rx: "0.5" }
-            }
-        },
-        s if s.contains("radial") || s.contains("pie") || s.contains("donut") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M21.21 15.89A10 10 0 1 1 8 2.83" }
-                path { d: "M22 12A10 10 0 0 0 12 2v10z" }
-            }
-        },
-        s if s.contains("line") || s.contains("scatter") || s.contains("spark") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M3 3v18h18" }
-                polyline { points: "7 14 11 10 15 13 20 7" }
-            }
-        },
-        s if s.contains("financial") || s.contains("candle") || s.contains("radar") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                line { x1: "9", y1: "4", x2: "9", y2: "8" }
-                rect { x: "7", y: "8", width: "4", height: "7", rx: "1" }
-                line { x1: "9", y1: "15", x2: "9", y2: "20" }
-                line { x1: "17", y1: "3", x2: "17", y2: "6" }
-                rect { x: "15", y: "6", width: "4", height: "8", rx: "1" }
-                line { x1: "17", y1: "14", x2: "17", y2: "19" }
-            }
-        },
-        s if s.contains("world") || s.contains("map") || s.contains("geo") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                circle { cx: "12", cy: "12", r: "9" }
-                line { x1: "3", y1: "12", x2: "21", y2: "12" }
-                path { d: "M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" }
-            }
-        },
-        s if s.contains("sync") || s.contains("hook") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }
-                path { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }
-            }
-        },
-        s if s.contains("access") || s.contains("a11y") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }
-                polyline { points: "9 12 11 14 15 10" }
-            }
-        },
-        s if s.contains("api") || s.contains("ref") => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                polyline { points: "16 18 22 12 16 6" }
-                polyline { points: "8 6 2 12 8 18" }
-            }
-        },
-        _ => rsx! {
-            svg {
-                width: "14", height: "14", view_box: "0 0 24 24", fill: "none",
-                stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round",
-                rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
-                rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
-                rect { x: "14", y: "14", width: "7", height: "7", rx: "1" }
-                rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
-            }
-        },
-    }
-}
-
 /// Reusable 3-column documentation & landing shell matching `iamahsanmalik.github.io/dioxus-ui/`.
 #[component]
 pub fn DocsShell(
@@ -538,14 +327,21 @@ pub fn DocsShell(
     /// Optional custom widget slot rendered at the bottom of the right rail.
     #[props(default)]
     rail_extra: Option<Element>,
+    /// Optional per-entry sidebar & command-palette icon overrides `(entry_id, NavIcon)`.
+    #[props(default)]
+    nav_icons: &'static [(&'static str, NavIcon)],
+    /// Optional per-group sidebar heading icon overrides `(group_name, NavIcon)`.
+    #[props(default)]
+    nav_group_icons: &'static [(&'static str, NavIcon)],
     /// Optional footer element rendered below the main content in both Landing and Docs modes.
     #[props(default)]
     footer: Option<Element>,
     /// Main documentation or landing page content.
     children: Element,
 ) -> Element {
-    let mut theme = use_signal(browser::load_theme);
-    let mut accent = use_signal(browser::load_accent);
+    let mut theme = use_signal(|| ColorTheme::Dark);
+    let mut accent = use_signal(|| AccentTheme::Ocean);
+    let mut hydrated = use_signal(|| false);
     let mut filter_query = use_signal(String::new);
     let mut cmd_open = use_signal(|| false);
     let mut cmd_query = use_signal(String::new);
@@ -630,21 +426,38 @@ pub fn DocsShell(
         }
     });
 
-    // Persist theme & accent and sync root `<html data-theme>`.
+    // Hydrate persisted theme & accent after mount so SSR/initial paint never mismatches.
     use_effect(move || {
-        browser::save_theme(*theme.read());
+        if !*hydrated.peek() {
+            theme.set(browser::load_theme());
+            accent.set(browser::load_accent());
+            hydrated.set(true);
+        }
+    });
+
+    // Persist theme & accent and sync root `<html data-theme>` once hydrated.
+    use_effect(move || {
+        let cur = *theme.read();
+        if *hydrated.read() {
+            browser::save_theme(cur);
+        }
     });
     use_effect(move || {
-        browser::save_accent(*accent.read());
+        let cur = *accent.read();
+        if *hydrated.read() {
+            browser::save_accent(cur);
+        }
     });
 
     // Scroll back to top and reset active topic / scroll-spy on page change.
-    if *last_active_id.peek() != active_id {
-        last_active_id.set(active_id);
-        active_toc_id.set(toc_items.first().map(|t| t.id));
-        current_toc.set(toc_items);
-        browser::scroll_to_top();
-    }
+    use_effect(use_reactive!(|(active_id, toc_items)| {
+        if *last_active_id.peek() != active_id {
+            last_active_id.set(active_id);
+            active_toc_id.set(toc_items.first().map(|t| t.id));
+            current_toc.set(toc_items);
+            browser::scroll_to_top();
+        }
+    }));
 
     let l = labels.unwrap_or_default();
     let cur_theme = *theme.read();
@@ -941,6 +754,11 @@ pub fn DocsShell(
                                                     "aria-hidden": "true",
                                                     polyline { points: "9 18 15 12 9 6" }
                                                 }
+                                                if let Some((_, group_icon)) = nav_group_icons.iter().find(|(k, _)| *k == g) {
+                                                    span { class: "dx-sidebar-group-icon", "aria-hidden": "true",
+                                                        {render_nav_icon(*group_icon)}
+                                                    }
+                                                }
                                                 span { class: "dx-docs-sidebar-heading", "{g}" }
                                             }
                                             span { class: "dx-sidebar-cat-meta",
@@ -966,7 +784,7 @@ pub fn DocsShell(
                                                                 } else {
                                                                     "dx-docs-sidebar-link"
                                                                 },
-                                                                "aria-current": if is_active { "page" } else { "false" },
+                                                                "aria-current": is_active.then_some("page"),
                                                                 onclick: move |_| {
                                                                     on_select.call(id);
                                                                     if close_mobile {
@@ -974,7 +792,7 @@ pub fn DocsShell(
                                                                     }
                                                                 },
                                                                 span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
-                                                                    {sidebar_item_icon(id)}
+                                                                    {sidebar_item_icon(id, nav_icons)}
                                                                 }
                                                                 span { class: "dx-sidebar-item-label", "{item.label}" }
                                                                 if let Some(badge) = item.badge {
@@ -1282,7 +1100,7 @@ pub fn DocsShell(
                                                     key: "top-{id}",
                                                     r#type: "button",
                                                     class: if is_active { "dx-navbar-link dx-navbar-link-active" } else { "dx-navbar-link" },
-                                                    "aria-current": if is_active { "page" } else { "false" },
+                                                    "aria-current": is_active.then_some("page"),
                                                     onclick: move |_| on_select.call(id),
                                                     "{item.label}"
                                                 }
@@ -1692,7 +1510,7 @@ pub fn DocsShell(
                                             },
                                             span { class: "kit-cmd-item-main",
                                                 span { class: "dx-sidebar-item-icon", "aria-hidden": "true",
-                                                    {sidebar_item_icon(id)}
+                                                    {sidebar_item_icon(id, nav_icons)}
                                                 }
                                                 span { "{item.label}" }
                                             }
@@ -1784,15 +1602,15 @@ pub fn DocsShell(
                                             value: "{settings_filter}",
                                             oninput: move |evt| settings_filter.set(evt.value()),
                                             onkeydown: move |evt| {
-                                                if evt.key() == Key::Named(NamedKey::Enter) {
-                                                    if let Some(vid) = first_mobile_ver_id {
-                                                        evt.prevent_default();
-                                                        if let Some(cb) = on_version_change {
-                                                            cb.call(vid);
-                                                        }
-                                                        settings_filter.set(String::new());
-                                                        settings_view.set(SettingsView::Main);
+                                                if evt.key() == Key::Named(NamedKey::Enter)
+                                                    && let Some(vid) = first_mobile_ver_id
+                                                {
+                                                    evt.prevent_default();
+                                                    if let Some(cb) = on_version_change {
+                                                        cb.call(vid);
                                                     }
+                                                    settings_filter.set(String::new());
+                                                    settings_view.set(SettingsView::Main);
                                                 }
                                             },
                                         }
@@ -1882,15 +1700,15 @@ pub fn DocsShell(
                                             value: "{settings_filter}",
                                             oninput: move |evt| settings_filter.set(evt.value()),
                                             onkeydown: move |evt| {
-                                                if evt.key() == Key::Named(NamedKey::Enter) {
-                                                    if let Some(code) = first_mobile_loc_code {
-                                                        evt.prevent_default();
-                                                        if let Some(cb) = on_locale_change {
-                                                            cb.call(code);
-                                                        }
-                                                        settings_filter.set(String::new());
-                                                        settings_view.set(SettingsView::Main);
+                                                if evt.key() == Key::Named(NamedKey::Enter)
+                                                    && let Some(code) = first_mobile_loc_code
+                                                {
+                                                    evt.prevent_default();
+                                                    if let Some(cb) = on_locale_change {
+                                                        cb.call(code);
                                                     }
+                                                    settings_filter.set(String::new());
+                                                    settings_view.set(SettingsView::Main);
                                                 }
                                             },
                                         }

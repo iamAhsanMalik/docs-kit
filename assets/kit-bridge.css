@@ -245,6 +245,24 @@
     --kit-syn-op: #475569;
   }
 
+  .dx-app-shell[data-accent="ocean"] {
+    --kit-accent: #5e6ad2;
+    --kit-accent-hover: #717ce0;
+    --kit-accent-text: #8c96f0;
+    --kit-accent-soft: rgba(94, 106, 210, 0.16);
+    --kit-accent-fg: #ffffff;
+    --focused-border-color: #5e6ad2;
+  }
+
+  .dx-app-shell[data-theme="light"][data-accent="ocean"] {
+    --kit-accent: #4e5bc4;
+    --kit-accent-hover: #424eb3;
+    --kit-accent-text: #424eb3;
+    --kit-accent-soft: rgba(78, 91, 196, 0.11);
+    --kit-accent-fg: #ffffff;
+    --focused-border-color: #4e5bc4;
+  }
+
   .dx-app-shell[data-accent="neutral"] {
     --kit-accent: #e4e4e7;
     --kit-accent-hover: #fafafa;
@@ -367,7 +385,8 @@
     justify-content: center;
     gap: 10px;
     min-height: 36px;
-    padding: 6px 40px 6px 16px;
+    padding-block: 6px;
+    padding-inline: 16px 40px;
     background:
       linear-gradient(90deg, var(--kit-accent-soft), transparent 45%, var(--kit-accent-soft)),
       var(--kit-surface-1);
@@ -603,7 +622,7 @@
 
   .dx-app-shell .dx-combobox-input:focus,
   .dx-app-shell .dx-combobox-input:focus-visible {
-    outline: none !important;
+    outline: 2px solid transparent;
     border-color: var(--kit-accent);
     box-shadow: var(--kit-focus-ring);
   }
@@ -713,7 +732,8 @@
     gap: 14px;
     height: 32px;
     min-width: 195px;
-    padding: 0 8px 0 10px;
+    padding-block: 0;
+    padding-inline: 10px 8px;
     border-radius: var(--kit-radius-md);
     background: var(--kit-surface-1);
     border: 1px solid var(--kit-border);
@@ -1288,7 +1308,7 @@
 
   .dx-app-shell .dx-sidebar-filter:focus,
   .dx-app-shell .dx-sidebar-filter:focus-visible {
-    outline: none !important;
+    outline: 2px solid transparent;
     border-color: var(--kit-accent);
     background: var(--kit-surface-2);
     box-shadow: var(--kit-focus-ring);
@@ -1413,6 +1433,17 @@
   .dx-app-shell .dx-sidebar-cat-btn:hover .dx-sidebar-chevron {
     color: var(--kit-fg-2);
     opacity: 1;
+  }
+
+  .dx-app-shell .dx-sidebar-group-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: var(--kit-muted);
+    flex-shrink: 0;
+    opacity: 0.85;
   }
 
   .dx-app-shell .dx-docs-sidebar-heading {
@@ -1973,7 +2004,8 @@
 
   .dx-app-shell .kit-toc-link {
     display: block;
-    padding: 4px 0 4px 12px;
+    padding-block: 4px;
+    padding-inline: 12px 0;
     margin-inline-start: -1px;
     border-inline-start: 2px solid transparent;
     border-radius: 0 var(--kit-radius-xs) var(--kit-radius-xs) 0;
@@ -2232,7 +2264,7 @@
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
-    padding-right: 0;
+    padding-inline-end: 0;
     font-size: 0.8rem;
     white-space: nowrap;
     border-radius: var(--kit-radius-xs);
@@ -2714,7 +2746,7 @@
 
   .dx-app-shell .kit-showcase-search:focus,
   .dx-app-shell .kit-showcase-search:focus-visible {
-    outline: none !important;
+    outline: 2px solid transparent;
     border-color: var(--kit-accent);
     box-shadow: var(--kit-focus-ring);
   }
@@ -3205,8 +3237,10 @@
     inset: 0;
     z-index: 1600;
     background: rgba(0, 0, 0, 0.62);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -3349,8 +3383,10 @@
     inset: 0;
     z-index: 1600;
     background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
     display: flex;
     align-items: flex-end;
     justify-content: center;
