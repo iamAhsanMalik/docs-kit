@@ -1,3 +1,5 @@
+#![allow(unpredictable_function_pointer_comparisons)]
+
 //! Typed Markdown-first documentation IR (`DocBlock`, `DocPage`, `DocStep`)
 //! and Dioxus renderer (`MarkdownPage`) with interactive component slots.
 //! Keeps the WASM bundle free of heavy parser or highlighter crates.

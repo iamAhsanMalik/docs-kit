@@ -13,6 +13,7 @@
 pub mod browser;
 pub mod docs;
 pub mod hero;
+pub mod icons;
 pub mod landing;
 pub mod markdown;
 pub mod shell;
@@ -34,8 +35,8 @@ pub mod prelude {
     };
     pub use crate::markdown::{DocBlock, DocPage, DocStep, MarkdownPage};
     pub use crate::shell::{
-        Announcement, DocsShell, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode,
-        SnapshotStat, TocEntry, TopNavItem, VersionOption,
+        Announcement, DocsShell, LocaleOption, NavEntry, NavIcon, RailPromo, ShellLabels,
+        ShellMode, SnapshotStat, TocEntry, TopNavItem, VersionOption, render_nav_icon,
     };
     pub use crate::showcase::{ShowcaseCard, ShowcaseGrid, ShowcaseItem};
     pub use crate::tables::{CodeBlock, PartRow, PartsTable, PropRow, PropsTable};
