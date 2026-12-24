@@ -376,3 +376,105 @@ pub fn save_accent(accent: AccentTheme) {
 /// No-op accent persistence on non-WASM targets.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn save_accent(_accent: AccentTheme) {}
+
+#[cfg(target_arch = "wasm32")]
+struct HashRouteGuardInner {
+    window: web_sys::Window,
+    closure: wasm_bindgen::closure::Closure<dyn FnMut()>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for HashRouteGuardInner {
+    fn drop(&mut self) {
+        use wasm_bindgen::JsCast;
+        let _ = self.window.remove_event_listener_with_callback(
+            "hashchange",
+            self.closure.as_ref().unchecked_ref(),
+        );
+        let _ = self.window.remove_event_listener_with_callback(
+            "popstate",
+            self.closure.as_ref().unchecked_ref(),
+        );
+    }
+}
+
+/// Cloneable RAII guard that removes `hashchange` and `popstate` listeners on unmount.
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone)]
+pub struct HashRouteGuard(#[allow(dead_code)] std::rc::Rc<HashRouteGuardInner>);
+
+/// No-op cloneable RAII guard on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct HashRouteGuard;
+
+/// Reads the current URL hash route (trimmed of leading `#` and `/`), if non-empty.
+#[cfg(target_arch = "wasm32")]
+pub fn read_hash_route() -> Option<String> {
+    let hash = web_sys::window()?.location().hash().ok()?;
+    let trimmed = hash.trim().trim_start_matches('#').trim_start_matches('/');
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+/// Returns `None` on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_hash_route() -> Option<String> {
+    None
+}
+
+/// Syncs `page_id` into `window.location.hash` (clearing hash when `page_id == home_id`)
+/// using `history.pushState` so refresh and browser Back/Forward preserve the active page.
+#[cfg(target_arch = "wasm32")]
+pub fn write_hash_route(page_id: &str, home_id: &str) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let target = if page_id == home_id {
+        String::new()
+    } else {
+        format!("#{page_id}")
+    };
+    let current = window.location().hash().unwrap_or_default();
+    if current == target {
+        return;
+    }
+    if let Ok(history) = window.history() {
+        let base = window.location().pathname().unwrap_or_else(|_| "/".to_string());
+        let search = window.location().search().unwrap_or_default();
+        let next_url = format!("{base}{search}{target}");
+        let _ = history.push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&next_url));
+    } else {
+        let _ = window.location().set_hash(&target);
+    }
+}
+
+/// No-op hash route write on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write_hash_route(_page_id: &str, _home_id: &str) {}
+
+/// Subscribes to `hashchange` and `popstate` events to keep Dioxus route state in sync
+/// with browser Back/Forward navigation.
+#[cfg(target_arch = "wasm32")]
+pub fn register_hash_listener(mut on_change: impl FnMut(Option<String>) + 'static) -> Option<HashRouteGuard> {
+    use wasm_bindgen::{closure::Closure, JsCast};
+    let window = web_sys::window()?;
+    let closure = Closure::<dyn FnMut()>::new(move || {
+        on_change(read_hash_route());
+    });
+    let _ = window.add_event_listener_with_callback("hashchange", closure.as_ref().unchecked_ref());
+    let _ = window.add_event_listener_with_callback("popstate", closure.as_ref().unchecked_ref());
+    Some(HashRouteGuard(std::rc::Rc::new(HashRouteGuardInner {
+        window,
+        closure,
+    })))
+}
+
+/// No-op hash listener on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn register_hash_listener(_on_change: impl FnMut(Option<String>) + 'static) -> Option<HashRouteGuard> {
+    None
+}
