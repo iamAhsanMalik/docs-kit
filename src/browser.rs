@@ -28,10 +28,9 @@ struct GlobalKeyGuardInner {
 impl Drop for GlobalKeyGuardInner {
     fn drop(&mut self) {
         use wasm_bindgen::JsCast;
-        let _ = self.window.remove_event_listener_with_callback(
-            "keydown",
-            self.closure.as_ref().unchecked_ref(),
-        );
+        let _ = self
+            .window
+            .remove_event_listener_with_callback("keydown", self.closure.as_ref().unchecked_ref());
     }
 }
 
@@ -52,11 +51,11 @@ pub struct GlobalKeyGuard;
 pub fn register_global_shortcuts(
     mut on_shortcut: impl FnMut(GlobalShortcut) + 'static,
 ) -> Option<GlobalKeyGuard> {
-    use wasm_bindgen::{closure::Closure, JsCast};
+    use wasm_bindgen::{JsCast, closure::Closure};
 
     let window = web_sys::window()?;
-    let closure = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(
-        move |evt: web_sys::KeyboardEvent| {
+    let closure =
+        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |evt: web_sys::KeyboardEvent| {
             let key = evt.key();
             if key == "Escape" {
                 on_shortcut(GlobalShortcut::Escape);
@@ -64,13 +63,9 @@ pub fn register_global_shortcuts(
                 evt.prevent_default();
                 on_shortcut(GlobalShortcut::TogglePalette);
             }
-        },
-    );
+        });
 
-    let _ = window.add_event_listener_with_callback(
-        "keydown",
-        closure.as_ref().unchecked_ref(),
-    );
+    let _ = window.add_event_listener_with_callback("keydown", closure.as_ref().unchecked_ref());
 
     Some(GlobalKeyGuard(std::rc::Rc::new(GlobalKeyGuardInner {
         window,
@@ -96,10 +91,9 @@ struct ScrollSpyGuardInner {
 impl Drop for ScrollSpyGuardInner {
     fn drop(&mut self) {
         use wasm_bindgen::JsCast;
-        let _ = self.window.remove_event_listener_with_callback(
-            "scroll",
-            self.closure.as_ref().unchecked_ref(),
-        );
+        let _ = self
+            .window
+            .remove_event_listener_with_callback("scroll", self.closure.as_ref().unchecked_ref());
     }
 }
 
@@ -120,7 +114,7 @@ pub fn register_scroll_spy(
     heading_ids: Vec<&'static str>,
     mut on_active: impl FnMut(&'static str) + 'static,
 ) -> Option<ScrollSpyGuard> {
-    use wasm_bindgen::{closure::Closure, JsCast};
+    use wasm_bindgen::{JsCast, closure::Closure};
 
     if heading_ids.is_empty() {
         return None;
@@ -145,10 +139,7 @@ pub fn register_scroll_spy(
         on_active(active);
     });
 
-    let _ = window.add_event_listener_with_callback(
-        "scroll",
-        closure.as_ref().unchecked_ref(),
-    );
+    let _ = window.add_event_listener_with_callback("scroll", closure.as_ref().unchecked_ref());
 
     Some(ScrollSpyGuard(std::rc::Rc::new(ScrollSpyGuardInner {
         window,
@@ -391,10 +382,9 @@ impl Drop for HashRouteGuardInner {
             "hashchange",
             self.closure.as_ref().unchecked_ref(),
         );
-        let _ = self.window.remove_event_listener_with_callback(
-            "popstate",
-            self.closure.as_ref().unchecked_ref(),
-        );
+        let _ = self
+            .window
+            .remove_event_listener_with_callback("popstate", self.closure.as_ref().unchecked_ref());
     }
 }
 
@@ -443,7 +433,10 @@ pub fn write_hash_route(page_id: &str, home_id: &str) {
         return;
     }
     if let Ok(history) = window.history() {
-        let base = window.location().pathname().unwrap_or_else(|_| "/".to_string());
+        let base = window
+            .location()
+            .pathname()
+            .unwrap_or_else(|_| "/".to_string());
         let search = window.location().search().unwrap_or_default();
         let next_url = format!("{base}{search}{target}");
         let _ = history.push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&next_url));
@@ -459,8 +452,10 @@ pub fn write_hash_route(_page_id: &str, _home_id: &str) {}
 /// Subscribes to `hashchange` and `popstate` events to keep Dioxus route state in sync
 /// with browser Back/Forward navigation.
 #[cfg(target_arch = "wasm32")]
-pub fn register_hash_listener(mut on_change: impl FnMut(Option<String>) + 'static) -> Option<HashRouteGuard> {
-    use wasm_bindgen::{closure::Closure, JsCast};
+pub fn register_hash_listener(
+    mut on_change: impl FnMut(Option<String>) + 'static,
+) -> Option<HashRouteGuard> {
+    use wasm_bindgen::{JsCast, closure::Closure};
     let window = web_sys::window()?;
     let closure = Closure::<dyn FnMut()>::new(move || {
         on_change(read_hash_route());
@@ -475,6 +470,8 @@ pub fn register_hash_listener(mut on_change: impl FnMut(Option<String>) + 'stati
 
 /// No-op hash listener on non-WASM targets.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn register_hash_listener(_on_change: impl FnMut(Option<String>) + 'static) -> Option<HashRouteGuard> {
+pub fn register_hash_listener(
+    _on_change: impl FnMut(Option<String>) + 'static,
+) -> Option<HashRouteGuard> {
     None
 }
