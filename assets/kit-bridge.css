@@ -3294,13 +3294,13 @@
     background: transparent;
     color: var(--kit-fg);
     font-size: 0.92rem;
-    outline: 2px solid transparent;
+    outline: none !important;
     box-shadow: none !important;
   }
 
   .dx-app-shell .kit-cmd-input:focus,
   .dx-app-shell .kit-cmd-input:focus-visible {
-    outline: 2px solid transparent;
+    outline: none !important;
     box-shadow: none !important;
     border-color: transparent !important;
   }
