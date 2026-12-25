@@ -86,7 +86,7 @@ jobs:
           node-version: "22"
       - name: Cache Playwright npm dependencies
         id: cache-pw-deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: playwright/node_modules
           key: pw-deps-${{ runner.os }}-${{ hashFiles('playwright/package.json') }}
@@ -96,7 +96,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Cache Playwright Chromium browser
         id: cache-pw-browser
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-chromium-${{ runner.os }}-${{ hashFiles('playwright/package.json') }}
