@@ -167,6 +167,15 @@ html[data-theme-switching="true"] *::after {
   transition: none !important;
 }
 
+/* Hide viewport scrollbar while #dx-boot-splash or a loading overlay is visible. */
+html:has(#dx-boot-splash):not([data-kit-ready="true"]),
+html:has(#dx-boot-splash):not([data-kit-ready="true"]) body,
+html:has(.kit-loading-overlay),
+html:has(.kit-loading-overlay) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Dismiss #dx-boot-splash only once DocsShell marks html[data-kit-ready="true"] after all
  * same-origin stylesheets have applied to the CSSOM (zero FOUC / zero layout jerk). */
 html[data-kit-ready="true"] #dx-boot-splash {

@@ -21,6 +21,11 @@
           overscroll-behavior: none;
         }
       }
+      html:not([data-kit-ready="true"]),
+      html:not([data-kit-ready="true"]) body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
       @keyframes dx-boot-spin {
         to { transform: rotate(360deg); }
       }
