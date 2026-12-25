@@ -1,22 +1,26 @@
-# dx-docs-kit
+<div align="center">
 
-<p>
-  <a href="https://iamahsanmalik.github.io/docs-kit/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-5e6ad2?style=flat-square" alt="Live Demo" /></a>
-  <img src="https://img.shields.io/badge/Dioxus-0.8-0ea5e9?style=flat-square" alt="Dioxus 0.8" />
-  <img src="https://img.shields.io/badge/document%3A%3Aeval-0-10b981?style=flat-square" alt="Zero document::eval" />
-  <img src="https://img.shields.io/badge/CSS-Layered%20%2B%20%40scope-f59e0b?style=flat-square" alt="Zero-Conflict CSS" />
-  <img src="https://img.shields.io/badge/WCAG-2.1%20AA-22c55e?style=flat-square" alt="WCAG 2.1 AA" />
-  <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-71717a?style=flat-square" alt="License" />
-</p>
+# dx-docs-kit — Documentation & Landing Framework for Dioxus
 
-**A conflict-free, production-grade documentation & landing page framework for Rust and Dioxus 0.8.**
+**A conflict-free, production-grade documentation & landing page framework built natively for Rust and Dioxus `0.8`**
 
-Ship a Linear / Vercel Geist / GPUI-grade docs site for your crate, UI library, CLI, or programming language in **30 seconds** — complete with optional Landing mode, custom branding, searchable Version & Language/RTL comboboxes, live isolated component previews, WCAG 2.1 AA accessibility, and a 10-line reusable GitHub Pages workflow.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-5e6ad2?style=flat-square)](https://iamahsanmalik.github.io/docs-kit/)
+[![Dioxus 0.8](https://img.shields.io/badge/Dioxus-0.8-0ea5e9?style=flat-square)](https://dioxuslabs.com/)
+[![Zero document::eval](https://img.shields.io/badge/document%3A%3Aeval-0-10b981?style=flat-square)](#why-dx-docs-kit)
+[![CSS Isolation](https://img.shields.io/badge/CSS-Layered%20%2B%20%40scope-f59e0b?style=flat-square)](#why-dx-docs-kit)
+[![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-22c55e?style=flat-square)](#why-dx-docs-kit)
+[![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-71717a?style=flat-square)](#license)
 
-- **Live Demo:** https://iamahsanmalik.github.io/docs-kit/
-- **One-Command Scaffolder:** https://iamahsanmalik.github.io/docs-kit/init.sh
-- **AI Agent Skill (`SKILL.md`):** https://iamahsanmalik.github.io/docs-kit/SKILL.md
-- **LLM Index (`llms.txt`):** https://iamahsanmalik.github.io/docs-kit/llms.txt
+[Live Demo](https://iamahsanmalik.github.io/docs-kit/) &nbsp;·&nbsp;
+[30s Scaffolder](https://iamahsanmalik.github.io/docs-kit/init.sh) &nbsp;·&nbsp;
+[AI Skill (`SKILL.md`)](https://iamahsanmalik.github.io/docs-kit/SKILL.md) &nbsp;·&nbsp;
+[llms.txt](https://iamahsanmalik.github.io/docs-kit/llms.txt) &nbsp;·&nbsp;
+[Contributing](CONTRIBUTING.md) &nbsp;·&nbsp;
+[Security](SECURITY.md)
+
+</div>
+
+Ship a Linear / Vercel Geist / GPUI-grade docs site for your crate, UI library, multi-package umbrella hub, CLI, or programming language in **30 seconds** — complete with optional Landing mode, multi-package sidebar switching, custom branding, searchable Version & Language/RTL comboboxes, live isolated component previews, WCAG 2.1 AA accessibility, and a 10-line reusable GitHub Pages workflow.
 
 ---
 
@@ -108,13 +112,14 @@ jobs:
 
 | Capability | What You Get Out of the Box |
 | --- | --- |
-| **Zero-Conflict CSS** | Every rule lives inside `@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell`. Element resets stop hard at `PreviewWindow`'s `[data-dx-demo-boundary]` via `@scope` so your live demos never clash with the shell. |
-| **Fast Load & Tiny WASM** | Zero render-blocking `@import` in CSS, preconnected `Geist` + `Geist Mono` (`display=swap`), `opt-level = "z"` + LTO release profile, and **zero** `document::eval`. |
+| **Zero-Conflict CSS** | Every rule lives inside `@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell, dx-kit.components`. Element resets stop hard at `PreviewWindow`'s `[data-dx-demo-boundary]` via `@scope`, while semantic headless slot tokens (`--kit-popover-*`, `--kit-control-*`, `--kit-*-soft`) work across Dark and Light modes. |
+| **Fast Load & 1-Frame Sidebar** | Zero render-blocking `@import` in CSS, preconnected `Geist` + `Geist Mono` (`display=swap`), instant 1-frame sidebar collapse (no multi-frame SVG/chart reflows), `opt-level = "z"` + LTO release profile, and **zero** `document::eval`. |
+| **Multi-Package Umbrella Docs** | Built-in `PackageSection` sidebar switcher (`packages`, `active_package`, `on_package_change`) for documenting multi-crate ecosystems (e.g. UI, Charts, Data Grid, Showcase) inside a single unified docs shell. |
 | **Landing + Docs in One Shell** | Toggle `ShellMode::Landing` vs `ShellMode::Docs` while sharing the exact sticky navbar, search palette, and footer. Includes `LandingHero`, `MetricStrip`, `BuiltWithGrid`, and `DocsFooter`. |
 | **Full Branding & Monetization** | Custom inline SVG/`<img>` `logo`, `favicon_href`, dynamic `page_title`, SEO `meta_description`, custom `top_nav` links, dismissible `Announcement` bar, right-rail `RailPromo` sponsor card, and `rail_extra` slot. |
 | **Searchable Versions & RTL i18n** | Keyboard-first searchable comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop and searchable drill-down sub-sheets on mobile with automatic `dir="rtl"` mirroring. |
 | **Topic Navigation + Right Rail** | Compact per-page Topic Jump Bar at the top of docs pages paired with a sticky right rail (`ON THIS PAGE` + `↑ Back to top`, 1-click copy `QUICK INSTALL`, `LIBRARY SNAPSHOT`, `AI & LLM READY`, and `RailPromo`). |
-| **GPUI `PreviewWindow`** | `DEMO` / `CODE` tabs, Desktop / Tablet (720px) / Mobile (390px) viewport simulation, optional `iframe_src` sandbox, typed `web_sys` Copy with 1.8s auto-reset, `Reset`, and edge-to-edge Fullscreen (`Esc`). |
+| **GPUI `PreviewWindow`** | `DEMO` / `CODE` tabs, optional `toolbar` slot with `DemoControlGroup` & `DemoControlButton`, stage isolation (`isolation: isolate; contain: layout style`), Desktop / Tablet (720px) / Mobile (390px) viewport simulation, optional `iframe_src` sandbox, typed `web_sys` Copy with 1.8s auto-reset, `Reset`, and Fullscreen (`Esc`). |
 | **WCAG 2.1 AA Verified** | Automated Axe-core accessibility scans in Dark & Light modes, keyboard-navigable `⌘K` Command Palette (native bottom sheet on mobile), and `localStorage` theme/accent persistence. |
 
 ---
@@ -125,9 +130,9 @@ Import everything with `use dx_docs_kit::prelude::*;`:
 
 | Module | Exports | Purpose |
 | --- | --- | --- |
-| `shell` | `DocsShell`, `ShellMode`, `TopNavItem`, `Announcement`, `RailPromo`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels` | 3-column docs + full-width landing layout, branding, searchable comboboxes, `⌘K` palette, mobile sheets |
+| `shell` | `DocsShell`, `ShellMode`, `PackageSection`, `TopNavItem`, `Announcement`, `RailPromo`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels` | 3-column docs + full-width landing layout, multi-package sidebar switcher, branding, searchable comboboxes, `⌘K` palette, mobile sheets |
 | `landing` | `LandingHero`, `MetricStrip`, `MetricItem`, `BuiltWithGrid`, `BuiltWithItem`, `DocsFooter`, `FooterColumn`, `FooterLink` | Marketing hero, metric strip, filterable portfolio showcase, multi-column footer |
-| `window` | `PreviewWindow` | GPUI live preview frame with `@scope` isolation, viewport presets, `iframe_src`, Copy, Reset, Fullscreen |
+| `window` | `PreviewWindow`, `DemoControlGroup`, `DemoControlButton` | GPUI live preview frame with `@scope` + stage isolation, optional demo control toolbar, viewport presets, `iframe_src`, Copy, Reset, Fullscreen |
 | `showcase` | `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem` | Category-tabbed, searchable component/feature catalog |
 | `docs` | `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard` | Editorial documentation primitives & Copy-Markdown for LLMs |
 | `tables` | `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock` | Scrollable API reference tables & copyable code cards |
@@ -139,8 +144,8 @@ Import everything with `use dx_docs_kit::prelude::*;`:
 
 | Feature | Default | Description |
 | --- | --- | --- |
-| `dioxus-ui-theme` | **ON** | Bundles `dx-components-theme.css` variables + layered `kit-bridge.css` |
-| `default-features = false` | — | Pure layered `kit-bridge.css` only — safest for custom design systems |
+| `dioxus-ui-theme` | **ON** | Bundles `dx-components-theme.css` variables + layered `kit-bridge.css` & `kit-extensions.css` |
+| `default-features = false` | — | Pure layered `kit-bridge.css` & `kit-extensions.css` only — safest for custom design systems |
 | `tailwind` | OFF | Opt-in Tailwind v4 utilities (kept off by default so consumer Tailwind builds never collide) |
 | `legacy-css` | OFF | Opt-in legacy stylesheets |
 
@@ -203,9 +208,24 @@ fn App() -> Element {
 cd preview && dx serve --web
 ```
 
-Run the 10-test Playwright E2E, Landing, Mobile, CSS Isolation & WCAG 2.1 AA suite:
+Run the Playwright E2E, Landing, Mobile, CSS Isolation & WCAG 2.1 AA suite:
 
 ```bash
 cd preview && dx bundle --web --release
 cd ../playwright && npm install && npm run install:browsers && npm test
 ```
+
+## Contributing & Security
+
+- Local setup, verification checklist & guidelines: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Community standards: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- Vulnerability reporting: [`SECURITY.md`](SECURITY.md)
+
+## License
+
+Dual-licensed under either of:
+
+- **MIT License** ([`LICENSE-MIT`](LICENSE-MIT))
+- **Apache License, Version 2.0** ([`LICENSE-APACHE`](LICENSE-APACHE))
+
+at your option.
