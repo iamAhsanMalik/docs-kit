@@ -37,11 +37,12 @@ use self::palette::CommandPalette;
 use self::types::{MobileSheet, SettingsView};
 
 pub use self::types::{
-    Announcement, LocaleOption, NavEntry, RailPromo, ShellLabels, ShellMode, SnapshotStat,
-    TocEntry, TopNavItem, VersionOption,
+    Announcement, LocaleOption, NavEntry, PackageSection, RailPromo, ShellLabels, ShellMode,
+    SnapshotStat, TocEntry, TopNavItem, VersionOption,
 };
 
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
+const KIT_EXTENSIONS_CSS: Asset = asset!("/assets/kit-extensions.css");
 const KIT_LOADER_CSS: Asset = asset!("/assets/kit-loader.css");
 
 #[cfg(feature = "dioxus-ui-theme")]
@@ -169,6 +170,15 @@ pub fn DocsShell(
     /// Optional per-group sidebar heading icon overrides `(group_name, NavIcon)`.
     #[props(default)]
     nav_group_icons: &'static [(&'static str, NavIcon)],
+    /// Optional multi-package section tabs rendered at the top of the sidebar (e.g. UI, Charts, Data Grid).
+    #[props(default)]
+    packages: &'static [PackageSection],
+    /// Currently active package section `id` when `packages` is non-empty.
+    #[props(default)]
+    active_package: Option<&'static str>,
+    /// Callback invoked when the user switches package sections in the sidebar.
+    #[props(default)]
+    on_package_change: Option<EventHandler<&'static str>>,
     /// When `true`, renders a themed loading overlay over the main content area.
     #[props(default)]
     loading: bool,
@@ -336,6 +346,7 @@ pub fn DocsShell(
         {optional_tailwind_stylesheet()}
         {optional_legacy_stylesheets()}
         document::Stylesheet { href: KIT_BRIDGE_CSS }
+        document::Stylesheet { href: KIT_EXTENSIONS_CSS }
         document::Stylesheet { href: KIT_LOADER_CSS }
 
         div {
@@ -395,6 +406,9 @@ pub fn DocsShell(
                 theme,
                 accent,
                 compact_sidebar,
+                packages,
+                active_package,
+                on_package_change,
                 nav_groups,
                 nav_items,
                 active_id,
@@ -434,6 +448,9 @@ pub fn DocsShell(
                 }
             } else {
                 DocsLayout {
+                    packages,
+                    active_package,
+                    on_package_change,
                     nav_groups,
                     nav_items,
                     active_id,

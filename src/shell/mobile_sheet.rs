@@ -8,7 +8,8 @@ use crate::theme::{AccentTheme, ColorTheme};
 
 use super::sidebar::SidebarNav;
 use super::types::{
-    LocaleOption, MobileSheet, NavEntry, RailPromo, SettingsView, ShellLabels, VersionOption,
+    LocaleOption, MobileSheet, NavEntry, PackageSection, RailPromo, SettingsView, ShellLabels,
+    VersionOption,
 };
 
 #[component]
@@ -18,6 +19,9 @@ pub(super) fn MobileSheetOverlay(
     mut theme: Signal<ColorTheme>,
     mut accent: Signal<AccentTheme>,
     compact_sidebar: Signal<bool>,
+    packages: &'static [PackageSection],
+    active_package: Option<&'static str>,
+    on_package_change: Option<EventHandler<&'static str>>,
     nav_groups: &'static [&'static str],
     nav_items: &'static [NavEntry],
     active_id: &'static str,
@@ -136,6 +140,9 @@ pub(super) fn MobileSheetOverlay(
                 div { class: "dx-sheet-body",
                     if cur_sheet == MobileSheet::Browse {
                         SidebarNav {
+                            packages,
+                            active_package,
+                            on_package_change,
                             nav_groups,
                             nav_items,
                             active_id,
