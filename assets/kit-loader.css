@@ -1,0 +1,160 @@
+/* ============================================================================
+ * dx-docs-kit — Smooth Sidebar Containment & Loading Primitives (src/loader.rs)
+ * Layered in `dx-kit.shell` so host-app overrides remain conflict-free.
+ * ============================================================================ */
+
+@layer dx-kit.shell {
+  /* Smooth sidebar collapse & isolated style recalculations
+   * Note: avoid `contain: layout` on `.kit-main-inner` so `position: fixed`
+   * descendants (fullscreen PreviewWindow, overlays, tooltips) stay viewport-anchored.
+   */
+  .dx-app-shell .dx-docs-layout {
+    contain: style;
+    transition: grid-template-columns 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .dx-app-shell .dx-docs-sidebar-scroll,
+  .dx-app-shell .kit-main-inner {
+    contain: style;
+  }
+
+  /* Loading Spinners, Overlays & Shimmer Skeletons (src/loader.rs) */
+  .dx-app-shell .kit-main,
+  .dx-app-shell .kit-landing-main {
+    position: relative;
+  }
+
+  @keyframes kit-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes kit-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .dx-app-shell .kit-spinner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--kit-muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .dx-app-shell .kit-spinner-ring {
+    display: inline-block;
+    border-radius: 9999px;
+    border: 2px solid var(--kit-border-strong);
+    border-top-color: var(--kit-accent);
+    animation: kit-spin 650ms linear infinite;
+    flex-shrink: 0;
+  }
+
+  .dx-app-shell .kit-spinner--sm .kit-spinner-ring {
+    width: 15px;
+    height: 15px;
+    border-width: 2px;
+  }
+
+  .dx-app-shell .kit-spinner--md .kit-spinner-ring {
+    width: 22px;
+    height: 22px;
+    border-width: 2.25px;
+  }
+
+  .dx-app-shell .kit-spinner--lg .kit-spinner-ring {
+    width: 34px;
+    height: 34px;
+    border-width: 2.75px;
+  }
+
+  .dx-app-shell .kit-spinner-label {
+    line-height: 1.2;
+  }
+
+  .dx-app-shell .kit-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: color-mix(in srgb, var(--kit-bg) 82%, transparent);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .dx-app-shell .kit-loading-overlay--fullscreen {
+    position: fixed;
+    z-index: 2000;
+  }
+
+  .dx-app-shell .kit-loading-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 26px;
+    border-radius: var(--kit-radius-lg);
+    background: var(--kit-surface-1);
+    border: 1px solid var(--kit-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    text-align: center;
+  }
+
+  .dx-app-shell .kit-loading-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dx-app-shell .kit-loading-title {
+    font-size: 0.86rem;
+    font-weight: 560;
+    color: var(--kit-fg);
+    letter-spacing: -0.01em;
+  }
+
+  .dx-app-shell .kit-loading-desc {
+    max-width: 260px;
+    font-size: 0.78rem;
+    color: var(--kit-muted);
+    line-height: 1.45;
+  }
+
+  .dx-app-shell .kit-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .dx-app-shell .kit-skeleton-line {
+    border-radius: var(--kit-radius-sm);
+    background: linear-gradient(
+      90deg,
+      var(--kit-surface-2) 25%,
+      var(--kit-surface-4) 50%,
+      var(--kit-surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: kit-shimmer 1.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dx-app-shell .dx-docs-layout,
+    .dx-app-shell .kit-spinner-ring,
+    .dx-app-shell .kit-skeleton-line {
+      animation: none;
+      transition: none;
+    }
+  }
+}

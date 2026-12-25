@@ -260,13 +260,13 @@ pub fn load_theme() -> ColorTheme {
         return ColorTheme::Dark;
     };
 
-    if let Ok(Some(storage)) = window.local_storage() {
-        if let Ok(Some(saved)) = storage.get_item(THEME_STORAGE_KEY) {
-            return match saved.as_str() {
-                "light" => ColorTheme::Light,
-                _ => ColorTheme::Dark,
-            };
-        }
+    if let Ok(Some(storage)) = window.local_storage()
+        && let Ok(Some(saved)) = storage.get_item(THEME_STORAGE_KEY)
+    {
+        return match saved.as_str() {
+            "light" => ColorTheme::Light,
+            _ => ColorTheme::Dark,
+        };
     }
 
     ColorTheme::Dark
@@ -328,15 +328,15 @@ pub fn load_accent() -> AccentTheme {
         return AccentTheme::Ocean;
     };
 
-    if let Ok(Some(storage)) = window.local_storage() {
-        if let Ok(Some(saved)) = storage.get_item(ACCENT_STORAGE_KEY) {
-            return match saved.as_str() {
-                "neutral" => AccentTheme::Neutral,
-                "emerald" => AccentTheme::Emerald,
-                "rose" => AccentTheme::Rose,
-                _ => AccentTheme::Ocean,
-            };
-        }
+    if let Ok(Some(storage)) = window.local_storage()
+        && let Ok(Some(saved)) = storage.get_item(ACCENT_STORAGE_KEY)
+    {
+        return match saved.as_str() {
+            "neutral" => AccentTheme::Neutral,
+            "emerald" => AccentTheme::Emerald,
+            "rose" => AccentTheme::Rose,
+            _ => AccentTheme::Ocean,
+        };
     }
 
     AccentTheme::Ocean
