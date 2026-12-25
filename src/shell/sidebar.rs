@@ -9,10 +9,7 @@ use crate::icons::{NavIcon, render_nav_icon, sidebar_item_icon};
 use super::types::{MobileSheet, NavEntry, PackageSection, ShellLabels};
 
 fn pkg_initial(label: &str) -> char {
-    label
-        .chars()
-        .next()
-        .map_or('P', char::to_ascii_uppercase)
+    label.chars().next().map_or('P', |c| c.to_ascii_uppercase())
 }
 
 #[component]
