@@ -237,12 +237,25 @@ pub fn DocsShell(
         }));
     });
 
-    // Hydrate persisted theme & accent after mount so SSR/initial paint never mismatches.
+    // Hydrate persisted theme & accent after mount so SSR/initial paint never mismatches,
+    // and dismiss #dx-boot-splash only once all same-origin stylesheets finish loading (zero FOUC).
     use_effect(move || {
         if !*hydrated.peek() {
             theme.set(browser::load_theme());
             accent.set(browser::load_accent());
             hydrated.set(true);
+            spawn(async move {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    for _ in 0..75 {
+                        if browser::all_same_origin_stylesheets_loaded() {
+                            break;
+                        }
+                        gloo_timers::future::TimeoutFuture::new(20).await;
+                    }
+                }
+                browser::set_kit_ready();
+            });
         }
     });
 

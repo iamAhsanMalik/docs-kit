@@ -158,3 +158,24 @@
     }
   }
 }
+
+/* Unlayered atomic theme-switch guard: prevents 120–140ms color lag between instant
+ * surfaces and transitioned buttons/links when toggling dark <-> light mode. */
+html[data-theme-switching="true"] *,
+html[data-theme-switching="true"] *::before,
+html[data-theme-switching="true"] *::after {
+  transition: none !important;
+}
+
+/* Dismiss #dx-boot-splash only once DocsShell marks html[data-kit-ready="true"] after all
+ * same-origin stylesheets have applied to the CSSOM (zero FOUC / zero layout jerk). */
+html[data-kit-ready="true"] #dx-boot-splash {
+  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-kit-ready="true"] .dx-boot-ring {
+  animation: none;
+}

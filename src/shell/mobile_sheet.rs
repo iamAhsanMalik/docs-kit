@@ -350,13 +350,29 @@ pub(super) fn MobileSheetOverlay(
                             button {
                                 r#type: "button",
                                 class: if !is_light { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
-                                onclick: move |_| theme.set(ColorTheme::Dark),
+                                onclick: move |_| {
+                                    crate::browser::begin_theme_switch(ColorTheme::Dark);
+                                    theme.set(ColorTheme::Dark);
+                                    spawn(async move {
+                                        #[cfg(target_arch = "wasm32")]
+                                        gloo_timers::future::TimeoutFuture::new(32).await;
+                                        crate::browser::end_theme_switch();
+                                    });
+                                },
                                 "Dark"
                             }
                             button {
                                 r#type: "button",
                                 class: if is_light { "dx-sheet-option-btn dx-sheet-option-btn-active" } else { "dx-sheet-option-btn" },
-                                onclick: move |_| theme.set(ColorTheme::Light),
+                                onclick: move |_| {
+                                    crate::browser::begin_theme_switch(ColorTheme::Light);
+                                    theme.set(ColorTheme::Light);
+                                    spawn(async move {
+                                        #[cfg(target_arch = "wasm32")]
+                                        gloo_timers::future::TimeoutFuture::new(32).await;
+                                        crate::browser::end_theme_switch();
+                                    });
+                                },
                                 "Light"
                             }
                         }
