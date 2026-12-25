@@ -52,58 +52,180 @@
     contain: layout style;
   }
 
-  /* ── Multi-Package Sidebar Switcher ────────────────────────────────────── */
-  .dx-app-shell .dx-package-switcher {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 4px;
+  /* ── Multi-Package Sidebar Dropdown Switcher ───────────────────────────── */
+  .dx-app-shell .dx-pkg-dropdown {
+    position: relative;
     margin: 0 0 10px;
+  }
+
+  .dx-app-shell .dx-pkg-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 10px;
     border-radius: var(--kit-radius-md);
     background: var(--kit-surface-2);
     border: 1px solid var(--kit-border);
+    color: var(--kit-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
 
-  .dx-app-shell .dx-package-tab {
-    flex: 1 1 auto;
+  .dx-app-shell .dx-pkg-trigger:hover,
+  .dx-app-shell .dx-pkg-trigger--open {
+    background: var(--kit-control-hover);
+    border-color: var(--kit-popover-border);
+  }
+
+  .dx-app-shell .dx-pkg-trigger-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 4px 8px;
+    width: 22px;
+    height: 22px;
     border-radius: var(--kit-radius-xs);
-    font-size: 0.75rem;
-    font-weight: 550;
-    color: var(--kit-muted);
-    white-space: nowrap;
-    transition: background-color 120ms ease, color 120ms ease;
-  }
-
-  .dx-app-shell .dx-package-tab:hover {
-    color: var(--kit-fg);
-    background: var(--kit-surface-4);
-  }
-
-  .dx-app-shell .dx-package-tab--active {
     background: var(--kit-accent-soft);
     color: var(--kit-accent-text);
-    box-shadow: inset 0 0 0 1px var(--kit-border);
-  }
-
-  .dx-app-shell .dx-package-tab-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
   }
 
-  .dx-app-shell .dx-package-tab-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .dx-app-shell .dx-pkg-monogram {
+    font-family: var(--kit-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
   }
 
-  .dx-app-shell .dx-package-tab-badge {
+  .dx-app-shell .dx-pkg-trigger-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dx-app-shell .dx-pkg-trigger-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dx-app-shell .dx-pkg-trigger-badge {
+    font-family: var(--kit-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: var(--kit-radius-pill);
+    background: var(--kit-surface-4);
+    color: var(--kit-muted);
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+
+  .dx-app-shell .dx-pkg-chevron {
+    color: var(--kit-muted);
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+
+  .dx-app-shell .dx-pkg-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: transparent;
+  }
+
+  .dx-app-shell .dx-pkg-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 228px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px;
+    border-radius: var(--kit-radius-md);
+    background: var(--kit-popover-bg);
+    border: 1px solid var(--kit-popover-border);
+    box-shadow: var(--kit-popover-shadow);
+  }
+
+  .dx-app-shell .dx-pkg-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: var(--kit-radius-xs);
+    background: transparent;
+    border: none;
+    color: var(--kit-fg);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 110ms ease, color 110ms ease;
+  }
+
+  .dx-app-shell .dx-pkg-option:hover {
+    background: var(--kit-control-hover);
+  }
+
+  .dx-app-shell .dx-pkg-option--active {
+    background: var(--kit-accent-soft);
+  }
+
+  .dx-app-shell .dx-pkg-option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--kit-radius-xs);
+    background: var(--kit-surface-3);
+    color: var(--kit-muted);
+    flex-shrink: 0;
+  }
+
+  .dx-app-shell .dx-pkg-option--active .dx-pkg-option-icon {
+    background: var(--kit-surface-1);
+    color: var(--kit-accent-text);
+  }
+
+  .dx-app-shell .dx-pkg-option-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .dx-app-shell .dx-pkg-option-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .dx-pkg-option-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--kit-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dx-app-shell .dx-pkg-option--active .dx-pkg-option-label {
+    color: var(--kit-accent-text);
+  }
+
+  .dx-app-shell .dx-pkg-option-badge {
     font-family: var(--kit-mono);
     font-size: 0.62rem;
     font-weight: 600;
@@ -112,27 +234,49 @@
     background: var(--kit-surface-4);
     color: var(--kit-muted);
     line-height: 1.3;
+    flex-shrink: 0;
   }
 
-  .dx-app-shell .dx-package-tab--active .dx-package-tab-badge {
+  .dx-app-shell .dx-pkg-option--active .dx-pkg-option-badge {
     background: var(--kit-surface-1);
     color: var(--kit-accent-text);
   }
 
-  .dx-app-shell .dx-docs-layout-compact .dx-package-switcher {
-    flex-direction: column;
-    padding: 3px;
-    gap: 3px;
+  .dx-app-shell .dx-pkg-option-desc {
+    font-size: 0.71rem;
+    line-height: 1.3;
+    color: var(--kit-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .dx-app-shell .dx-docs-layout-compact .dx-package-tab {
-    width: 100%;
-    padding: 5px 0;
+  .dx-app-shell .dx-pkg-option-check {
+    color: var(--kit-accent-text);
+    flex-shrink: 0;
   }
 
-  .dx-app-shell .dx-docs-layout-compact .dx-package-tab-label,
-  .dx-app-shell .dx-docs-layout-compact .dx-package-tab-badge {
+  /* Compact / collapsed sidebar: single clean icon trigger + unclipped popover */
+  .dx-app-shell .dx-docs-layout-compact .dx-docs-sidebar {
+    overflow: visible;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-pkg-trigger {
+    justify-content: center;
+    height: 36px;
+    padding: 0;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-pkg-trigger-text,
+  .dx-app-shell .dx-docs-layout-compact .dx-pkg-chevron {
     display: none;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-pkg-menu {
+    top: 0;
+    left: calc(100% + 8px);
+    right: auto;
+    width: 248px;
   }
 
   /* ── PreviewWindow Interactive Demo Toolbar ────────────────────────────── */
