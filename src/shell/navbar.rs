@@ -583,7 +583,13 @@ pub(super) fn ShellNavbar(
                         title: if is_light { "Switch to dark theme" } else { "Switch to light theme" },
                         onclick: move |_| {
                             let next = theme.read().toggle();
+                            crate::browser::begin_theme_switch(next);
                             theme.set(next);
+                            spawn(async move {
+                                #[cfg(target_arch = "wasm32")]
+                                gloo_timers::future::TimeoutFuture::new(32).await;
+                                crate::browser::end_theme_switch();
+                            });
                         },
                         if is_light {
                             svg {

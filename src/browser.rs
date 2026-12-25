@@ -321,6 +321,39 @@ pub fn save_theme(theme: ColorTheme) {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn save_theme(_theme: ColorTheme) {}
 
+/// Synchronously suppresses CSS color transitions on `<html>` (`data-theme-switching="true"`)
+/// and applies `theme` to `<html data-theme>`, `html`/`body` colors, and `localStorage` before
+/// Dioxus commits `.dx-app-shell[data-theme]` so every surface switches in one atomic frame.
+#[cfg(target_arch = "wasm32")]
+pub fn begin_theme_switch(theme: ColorTheme) {
+    if let Some(window) = web_sys::window()
+        && let Some(document) = window.document()
+        && let Some(root) = document.document_element()
+    {
+        let _ = root.set_attribute("data-theme-switching", "true");
+    }
+    save_theme(theme);
+}
+
+/// No-op on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn begin_theme_switch(_theme: ColorTheme) {}
+
+/// Re-enables CSS transitions after a theme switch has painted.
+#[cfg(target_arch = "wasm32")]
+pub fn end_theme_switch() {
+    if let Some(window) = web_sys::window()
+        && let Some(document) = window.document()
+        && let Some(root) = document.document_element()
+    {
+        let _ = root.remove_attribute("data-theme-switching");
+    }
+}
+
+/// No-op on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn end_theme_switch() {}
+
 /// Loads the persisted [`AccentTheme`] from `localStorage`, defaulting to [`AccentTheme::Ocean`].
 #[cfg(target_arch = "wasm32")]
 pub fn load_accent() -> AccentTheme {
@@ -475,3 +508,64 @@ pub fn register_hash_listener(
 ) -> Option<HashRouteGuard> {
     None
 }
+
+/// Returns `true` once every same-origin `<link rel="stylesheet">` has a populated CSSOM `sheet`.
+#[cfg(target_arch = "wasm32")]
+pub fn all_same_origin_stylesheets_loaded() -> bool {
+    use wasm_bindgen::JsCast;
+
+    let Some(window) = web_sys::window() else {
+        return true;
+    };
+    let origin = window.location().origin().unwrap_or_default();
+    let Some(document) = window.document() else {
+        return true;
+    };
+    let Ok(nodes) = document.query_selector_all("link[rel=\"stylesheet\"]") else {
+        return true;
+    };
+    let len = nodes.length();
+    if len == 0 {
+        return false;
+    }
+    let mut saw_same_origin = false;
+    for i in 0..len {
+        let Some(node) = nodes.item(i) else {
+            continue;
+        };
+        let Ok(link) = node.dyn_into::<web_sys::HtmlLinkElement>() else {
+            continue;
+        };
+        let href = link.href();
+        if !origin.is_empty() && !href.starts_with(&origin) {
+            continue;
+        }
+        saw_same_origin = true;
+        if link.sheet().is_none() {
+            return false;
+        }
+    }
+    saw_same_origin
+}
+
+/// Returns `true` on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn all_same_origin_stylesheets_loaded() -> bool {
+    true
+}
+
+/// Marks `<html data-kit-ready="true">` so the zero-JS `#dx-boot-splash` dismisses only after
+/// all same-origin stylesheets have finished downloading and parsing (zero FOUC).
+#[cfg(target_arch = "wasm32")]
+pub fn set_kit_ready() {
+    if let Some(window) = web_sys::window()
+        && let Some(document) = window.document()
+        && let Some(root) = document.document_element()
+    {
+        let _ = root.set_attribute("data-kit-ready", "true");
+    }
+}
+
+/// No-op on non-WASM targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_kit_ready() {}
