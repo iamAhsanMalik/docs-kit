@@ -16,7 +16,7 @@ pub(super) fn DocsLayout(
     active_id: &'static str,
     on_select: EventHandler<&'static str>,
     toc_items: &'static [TocEntry],
-    mut active_toc_id: Signal<Option<&'static str>>,
+    active_toc_id: Signal<Option<&'static str>>,
     quick_install: &'static str,
     snapshot_stats: &'static [SnapshotStat],
     ai_skill_cmd: Option<&'static str>,
@@ -36,7 +36,6 @@ pub(super) fn DocsLayout(
     children: Element,
 ) -> Element {
     let is_compact = *compact_sidebar.read();
-    let cur_toc_id = *active_toc_id.read();
 
     rsx! {
         div {
@@ -63,29 +62,6 @@ pub(super) fn DocsLayout(
                     DocsLoadingOverlay { label: loading_label }
                 }
                 div { class: "kit-main-inner",
-                    if toc_items.len() > 1 {
-                        nav { class: "kit-topic-bar", "aria-label": "Page topics",
-                            span { class: "kit-topic-bar-label", "{labels.on_this_page}" }
-                            div { class: "kit-topic-pills",
-                                for item in toc_items.iter() {
-                                    {
-                                        let tid = item.id;
-                                        let is_active = cur_toc_id == Some(tid);
-                                        rsx! {
-                                            a {
-                                                key: "topic-{tid}",
-                                                class: if is_active { "kit-topic-pill kit-topic-pill--active" } else { "kit-topic-pill" },
-                                                href: "#{tid}",
-                                                onclick: move |_| active_toc_id.set(Some(tid)),
-                                                "{item.label}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     if !toc_items.is_empty() {
                         details { class: "kit-mobile-toc",
                             summary { class: "kit-mobile-toc-summary",
