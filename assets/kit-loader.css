@@ -4,7 +4,10 @@
  * ============================================================================ */
 
 @layer dx-kit.shell {
-  /* Smooth sidebar collapse & isolated layout recalculations */
+  /* Smooth sidebar collapse & isolated style recalculations
+   * Note: avoid `contain: layout` on `.kit-main-inner` so `position: fixed`
+   * descendants (fullscreen PreviewWindow, overlays, tooltips) stay viewport-anchored.
+   */
   .dx-app-shell .dx-docs-layout {
     contain: style;
     transition: grid-template-columns 180ms cubic-bezier(0.2, 0, 0, 1);
@@ -12,7 +15,7 @@
 
   .dx-app-shell .dx-docs-sidebar-scroll,
   .dx-app-shell .kit-main-inner {
-    contain: layout style;
+    contain: style;
   }
 
   /* Loading Spinners, Overlays & Shimmer Skeletons (src/loader.rs) */
