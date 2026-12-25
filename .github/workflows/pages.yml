@@ -81,7 +81,7 @@ jobs:
         with:
           name: dist-pages
           path: dist-pages
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Cache Playwright npm dependencies
