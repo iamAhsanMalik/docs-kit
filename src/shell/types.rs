@@ -1,5 +1,22 @@
 //! Public configuration structs and internal state enums for [`super::DocsShell`].
 
+use crate::icons::NavIcon;
+
+/// Selectable package / product section for multi-crate documentation hubs (e.g. UI, Charts, Data Grid).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct PackageSection {
+    /// Unique package identifier passed to `on_package_change` (e.g. `"ui"`, `"charts"`, `"data-grid"`).
+    pub id: &'static str,
+    /// Display label shown in the sidebar package switcher (e.g. `"UI"`, `"Charts"`).
+    pub label: &'static str,
+    /// Optional concise description shown as a tooltip on hover.
+    pub description: Option<&'static str>,
+    /// Optional short status badge (e.g. `"v0.1"`, `"New"`, `"Beta"`).
+    pub badge: Option<&'static str>,
+    /// Optional icon rendered beside the package label.
+    pub icon: Option<NavIcon>,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum MobileSheet {
     None,

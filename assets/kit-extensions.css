@@ -1,0 +1,217 @@
+/* ============================================================================
+   dx-docs-kit — Multi-Package Switcher, Component Layer Tokens & Demo Toolbar
+   ----------------------------------------------------------------------------
+   Loaded immediately after kit-bridge.css. Preserves strict @layer ordering:
+   dx-kit.reset < dx-kit.tokens < dx-kit.shell < dx-kit.components < unlayered.
+   ============================================================================ */
+
+@layer dx-kit.components;
+
+@layer dx-kit.tokens {
+  :root,
+  .dx-app-shell,
+  .dx-app-shell[data-theme="dark"] {
+    --kit-success-soft: rgba(52, 211, 153, 0.14);
+    --kit-warning-soft: rgba(251, 191, 36, 0.14);
+    --kit-danger-soft: rgba(251, 113, 133, 0.14);
+    --kit-popover-bg: #141418;
+    --kit-popover-border: #2e2e37;
+    --kit-popover-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+    --kit-control-bg: #141418;
+    --kit-control-hover: #1f1f26;
+    --kit-control-active: #272731;
+  }
+
+  .dx-app-shell[data-theme="light"] {
+    --kit-success-soft: rgba(5, 150, 105, 0.11);
+    --kit-warning-soft: rgba(217, 119, 6, 0.11);
+    --kit-danger-soft: rgba(225, 29, 72, 0.10);
+    --kit-popover-bg: #ffffff;
+    --kit-popover-border: #d4d4d8;
+    --kit-popover-shadow: 0 12px 32px rgba(9, 9, 11, 0.12);
+    --kit-control-bg: #f4f4f5;
+    --kit-control-hover: #e8e8ec;
+    --kit-control-active: #e0e0e6;
+  }
+}
+
+@layer dx-kit.shell {
+  /* Instant 1-frame sidebar collapse snap (eliminates multi-frame SVG/Canvas reflow lag) */
+  .dx-app-shell .dx-docs-layout {
+    transition: none;
+  }
+
+  /* Isolate floating tooltips/cards inside PreviewWindow from shell stacking */
+  .dx-app-shell .kit-preview-stage {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+  }
+
+  .dx-app-shell .kit-window-frame:not(.kit-window-frame--fullscreen) {
+    contain: layout style;
+  }
+
+  /* ── Multi-Package Sidebar Switcher ────────────────────────────────────── */
+  .dx-app-shell .dx-package-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin: 0 0 10px;
+    border-radius: var(--kit-radius-md);
+    background: var(--kit-surface-2);
+    border: 1px solid var(--kit-border);
+  }
+
+  .dx-app-shell .dx-package-tab {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: var(--kit-radius-xs);
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--kit-muted);
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .dx-app-shell .dx-package-tab:hover {
+    color: var(--kit-fg);
+    background: var(--kit-surface-4);
+  }
+
+  .dx-app-shell .dx-package-tab--active {
+    background: var(--kit-accent-soft);
+    color: var(--kit-accent-text);
+    box-shadow: inset 0 0 0 1px var(--kit-border);
+  }
+
+  .dx-app-shell .dx-package-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .dx-app-shell .dx-package-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dx-app-shell .dx-package-tab-badge {
+    font-family: var(--kit-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: var(--kit-radius-pill);
+    background: var(--kit-surface-4);
+    color: var(--kit-muted);
+    line-height: 1.3;
+  }
+
+  .dx-app-shell .dx-package-tab--active .dx-package-tab-badge {
+    background: var(--kit-surface-1);
+    color: var(--kit-accent-text);
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-package-switcher {
+    flex-direction: column;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-package-tab {
+    width: 100%;
+    padding: 5px 0;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-package-tab-label,
+  .dx-app-shell .dx-docs-layout-compact .dx-package-tab-badge {
+    display: none;
+  }
+
+  /* ── PreviewWindow Interactive Demo Toolbar ────────────────────────────── */
+  .dx-app-shell .kit-preview-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 8px 14px;
+    background: var(--kit-surface-1);
+    border-bottom: 1px solid var(--kit-border);
+  }
+
+  .dx-app-shell .kit-demo-ctrl-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dx-app-shell .kit-demo-ctrl-label {
+    font-family: var(--kit-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kit-muted);
+    margin-right: 2px;
+  }
+
+  .dx-app-shell .kit-demo-ctrl-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border-radius: var(--kit-radius-md);
+    background: var(--kit-surface-2);
+    border: 1px solid var(--kit-border);
+  }
+
+  .dx-app-shell .kit-demo-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: var(--kit-radius-xs);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--kit-muted);
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .dx-app-shell .kit-demo-ctrl-btn:hover {
+    color: var(--kit-fg);
+    background: var(--kit-surface-4);
+  }
+
+  .dx-app-shell .kit-demo-ctrl-btn--active {
+    background: var(--kit-accent-soft);
+    color: var(--kit-accent-text);
+  }
+
+  .dx-app-shell .kit-demo-ctrl-badge {
+    font-family: var(--kit-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    padding: 1px 4px;
+    border-radius: var(--kit-radius-xs);
+    background: var(--kit-surface-4);
+    color: var(--kit-muted);
+  }
+
+  .dx-app-shell .kit-demo-ctrl-btn--active .kit-demo-ctrl-badge {
+    background: var(--kit-surface-1);
+    color: var(--kit-accent-text);
+  }
+}

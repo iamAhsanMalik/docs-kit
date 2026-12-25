@@ -6,10 +6,13 @@ use dioxus::prelude::*;
 
 use crate::icons::{NavIcon, render_nav_icon, sidebar_item_icon};
 
-use super::types::{MobileSheet, NavEntry, ShellLabels};
+use super::types::{MobileSheet, NavEntry, PackageSection, ShellLabels};
 
 #[component]
 pub(super) fn SidebarNav(
+    packages: &'static [PackageSection],
+    active_package: Option<&'static str>,
+    on_package_change: Option<EventHandler<&'static str>>,
     nav_groups: &'static [&'static str],
     nav_items: &'static [NavEntry],
     active_id: &'static str,
@@ -35,7 +38,51 @@ pub(super) fn SidebarNav(
             || item.id.to_lowercase().contains(&q)
     });
 
+    let cur_pkg_id = active_package.or_else(|| packages.first().map(|p| p.id));
+
     rsx! {
+        if !packages.is_empty() {
+            div {
+                class: "dx-package-switcher",
+                role: "tablist",
+                "aria-label": "Documentation packages",
+                for pkg in packages.iter() {
+                    {
+                        let pid = pkg.id;
+                        let is_sel = cur_pkg_id == Some(pid);
+                        let tip = pkg.description.unwrap_or(pkg.label);
+                        rsx! {
+                            button {
+                                key: "pkg-{pid}",
+                                r#type: "button",
+                                role: "tab",
+                                title: "{tip}",
+                                "aria-selected": if is_sel { "true" } else { "false" },
+                                class: if is_sel {
+                                    "dx-package-tab dx-package-tab--active"
+                                } else {
+                                    "dx-package-tab"
+                                },
+                                onclick: move |_| {
+                                    if let Some(cb) = on_package_change {
+                                        cb.call(pid);
+                                    }
+                                },
+                                if let Some(icon) = pkg.icon {
+                                    span { class: "dx-package-tab-icon", "aria-hidden": "true",
+                                        {render_nav_icon(icon)}
+                                    }
+                                }
+                                span { class: "dx-package-tab-label", "{pkg.label}" }
+                                if let Some(badge) = pkg.badge {
+                                    span { class: "dx-package-tab-badge", "{badge}" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         div { class: "dx-sidebar-toolbar",
             div { class: "dx-sidebar-filter-wrap",
                 svg {

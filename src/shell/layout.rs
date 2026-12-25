@@ -7,10 +7,15 @@ use crate::loader::DocsLoadingOverlay;
 
 use super::right_rail::RightRail;
 use super::sidebar::SidebarNav;
-use super::types::{MobileSheet, NavEntry, RailPromo, ShellLabels, SnapshotStat, TocEntry};
+use super::types::{
+    MobileSheet, NavEntry, PackageSection, RailPromo, ShellLabels, SnapshotStat, TocEntry,
+};
 
 #[component]
 pub(super) fn DocsLayout(
+    packages: &'static [PackageSection],
+    active_package: Option<&'static str>,
+    on_package_change: Option<EventHandler<&'static str>>,
     nav_groups: &'static [&'static str],
     nav_items: &'static [NavEntry],
     active_id: &'static str,
@@ -42,6 +47,9 @@ pub(super) fn DocsLayout(
             class: if is_compact { "dx-docs-layout dx-docs-layout-compact" } else { "dx-docs-layout" },
             aside { class: "dx-docs-sidebar", "aria-label": "Sidebar navigation",
                 SidebarNav {
+                    packages,
+                    active_package,
+                    on_package_change,
                     nav_groups,
                     nav_items,
                     active_id,
