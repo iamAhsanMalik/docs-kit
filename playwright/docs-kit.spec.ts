@@ -85,7 +85,8 @@ test.describe("dx-docs-kit Landing, Branding, Core UX, Isolation & Mobile Suite"
     // Enter 3-column Docs mode and verify navbar expands to full width
     await enterDocsMode(page);
     await expect(page).toHaveTitle("Overview — dx-docs-kit");
-    await expect(page.locator(".kit-topic-bar")).toBeVisible();
+    await expect(page.locator(".kit-topic-bar")).toHaveCount(0);
+    await expect(page.locator(".dx-right-panel .kit-toc-list")).toBeVisible();
     await expect(page.locator(".dx-right-panel .kit-rail-promo")).toBeVisible();
 
     const docsNavWidth = await page.evaluate(() =>
