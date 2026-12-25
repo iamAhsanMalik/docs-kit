@@ -8,6 +8,10 @@ use crate::icons::{NavIcon, render_nav_icon, sidebar_item_icon};
 
 use super::types::{MobileSheet, NavEntry, PackageSection, ShellLabels};
 
+fn pkg_initial(label: &str) -> char {
+    label.chars().next().map_or('P', |c| c.to_ascii_uppercase())
+}
+
 #[component]
 pub(super) fn SidebarNav(
     packages: &'static [PackageSection],
@@ -26,8 +30,10 @@ pub(super) fn SidebarNav(
 ) -> Element {
     let mut filter_query = use_signal(String::new);
     let mut collapsed_groups = use_signal(HashSet::<&'static str>::new);
+    let mut pkg_menu_open = use_signal(|| false);
 
     let is_compact = !close_mobile && *compact_sidebar.read();
+    let is_pkg_open = *pkg_menu_open.read();
     let q = filter_query.read().trim().to_lowercase();
     let has_filter = !q.is_empty();
     let collapsed_snapshot = collapsed_groups.read().clone();
@@ -38,44 +44,135 @@ pub(super) fn SidebarNav(
             || item.id.to_lowercase().contains(&q)
     });
 
-    let cur_pkg_id = active_package.or_else(|| packages.first().map(|p| p.id));
+    let active_pkg = active_package
+        .and_then(|id| packages.iter().find(|p| p.id == id))
+        .or_else(|| packages.first());
+    let cur_pkg_id = active_pkg.map(|p| p.id);
 
     rsx! {
-        if !packages.is_empty() {
-            div {
-                class: "dx-package-switcher",
-                role: "tablist",
-                "aria-label": "Documentation packages",
-                for pkg in packages.iter() {
-                    {
-                        let pid = pkg.id;
-                        let is_sel = cur_pkg_id == Some(pid);
-                        let tip = pkg.description.unwrap_or(pkg.label);
-                        rsx! {
-                            button {
-                                key: "pkg-{pid}",
-                                r#type: "button",
-                                role: "tab",
-                                title: "{tip}",
-                                "aria-selected": if is_sel { "true" } else { "false" },
-                                class: if is_sel {
-                                    "dx-package-tab dx-package-tab--active"
+        if let Some(active) = active_pkg {
+            {
+                let active_initial = pkg_initial(active.label);
+                let active_tip = active.description.unwrap_or(active.label);
+                rsx! {
+                    div {
+                        class: "dx-pkg-dropdown",
+                        onkeydown: move |evt| {
+                            if evt.key() == Key::Named(NamedKey::Escape) {
+                                pkg_menu_open.set(false);
+                            }
+                        },
+                        button {
+                            r#type: "button",
+                            class: if is_pkg_open {
+                                "dx-pkg-trigger dx-pkg-trigger--open"
+                            } else {
+                                "dx-pkg-trigger"
+                            },
+                            title: "{active.label} — {active_tip}",
+                            "aria-haspopup": "listbox",
+                            "aria-expanded": if is_pkg_open { "true" } else { "false" },
+                            "aria-label": "Switch documentation package: {active.label}",
+                            onclick: move |_| {
+                                let next = !*pkg_menu_open.peek();
+                                pkg_menu_open.set(next);
+                            },
+                            span { class: "dx-pkg-trigger-icon", "aria-hidden": "true",
+                                if let Some(icon) = active.icon {
+                                    {render_nav_icon(icon)}
                                 } else {
-                                    "dx-package-tab"
-                                },
-                                onclick: move |_| {
-                                    if let Some(cb) = on_package_change {
-                                        cb.call(pid);
-                                    }
-                                },
-                                if let Some(icon) = pkg.icon {
-                                    span { class: "dx-package-tab-icon", "aria-hidden": "true",
-                                        {render_nav_icon(icon)}
-                                    }
+                                    span { class: "dx-pkg-monogram", "{active_initial}" }
                                 }
-                                span { class: "dx-package-tab-label", "{pkg.label}" }
-                                if let Some(badge) = pkg.badge {
-                                    span { class: "dx-package-tab-badge", "{badge}" }
+                            }
+                            span { class: "dx-pkg-trigger-text",
+                                span { class: "dx-pkg-trigger-label", "{active.label}" }
+                                if let Some(badge) = active.badge {
+                                    span { class: "dx-pkg-trigger-badge", "{badge}" }
+                                }
+                            }
+                            svg {
+                                class: "dx-pkg-chevron",
+                                width: "14",
+                                height: "14",
+                                view_box: "0 0 24 24",
+                                fill: "none",
+                                stroke: "currentColor",
+                                stroke_width: "2",
+                                stroke_linecap: "round",
+                                stroke_linejoin: "round",
+                                "aria-hidden": "true",
+                                path { d: "m7 15 5 5 5-5" }
+                                path { d: "m7 9 5-5 5 5" }
+                            }
+                        }
+                        if is_pkg_open {
+                            div {
+                                class: "dx-pkg-backdrop",
+                                "aria-hidden": "true",
+                                onclick: move |_| pkg_menu_open.set(false),
+                            }
+                            div {
+                                class: "dx-pkg-menu",
+                                role: "listbox",
+                                "aria-label": "Documentation packages",
+                                for pkg in packages.iter() {
+                                    {
+                                        let pid = pkg.id;
+                                        let is_sel = cur_pkg_id == Some(pid);
+                                        let initial = pkg_initial(pkg.label);
+                                        rsx! {
+                                            button {
+                                                key: "pkg-opt-{pid}",
+                                                r#type: "button",
+                                                role: "option",
+                                                "aria-selected": if is_sel { "true" } else { "false" },
+                                                class: if is_sel {
+                                                    "dx-pkg-option dx-pkg-option--active"
+                                                } else {
+                                                    "dx-pkg-option"
+                                                },
+                                                onclick: move |_| {
+                                                    pkg_menu_open.set(false);
+                                                    if let Some(cb) = on_package_change {
+                                                        cb.call(pid);
+                                                    }
+                                                },
+                                                span { class: "dx-pkg-option-icon", "aria-hidden": "true",
+                                                    if let Some(icon) = pkg.icon {
+                                                        {render_nav_icon(icon)}
+                                                    } else {
+                                                        span { class: "dx-pkg-monogram", "{initial}" }
+                                                    }
+                                                }
+                                                span { class: "dx-pkg-option-body",
+                                                    span { class: "dx-pkg-option-head",
+                                                        span { class: "dx-pkg-option-label", "{pkg.label}" }
+                                                        if let Some(badge) = pkg.badge {
+                                                            span { class: "dx-pkg-option-badge", "{badge}" }
+                                                        }
+                                                    }
+                                                    if let Some(desc) = pkg.description {
+                                                        span { class: "dx-pkg-option-desc", "{desc}" }
+                                                    }
+                                                }
+                                                if is_sel {
+                                                    svg {
+                                                        class: "dx-pkg-option-check",
+                                                        width: "14",
+                                                        height: "14",
+                                                        view_box: "0 0 24 24",
+                                                        fill: "none",
+                                                        stroke: "currentColor",
+                                                        stroke_width: "2.4",
+                                                        stroke_linecap: "round",
+                                                        stroke_linejoin: "round",
+                                                        "aria-hidden": "true",
+                                                        polyline { points: "20 6 9 17 4 12" }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -140,6 +237,7 @@ pub(super) fn SidebarNav(
                     onclick: move |_| {
                         let next = !*compact_sidebar.peek();
                         compact_sidebar.set(next);
+                        pkg_menu_open.set(false);
                     },
                     svg {
                         width: "15",
