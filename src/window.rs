@@ -43,6 +43,9 @@ pub fn PreviewWindow(
     /// CSS height of the sandboxed `<iframe>` when `iframe_src` is set.
     #[props(default = "360px")]
     iframe_height: &'static str,
+    /// Optional interactive demo control bar rendered between the window chrome and stage in `DEMO` mode.
+    #[props(default)]
+    toolbar: Option<Element>,
     /// Live preview content rendered inside the isolated `DEMO` tab.
     #[props(default)]
     children: Element,
@@ -240,6 +243,16 @@ pub fn PreviewWindow(
                     }
                 }
             }
+            if !is_code {
+                if let Some(tb) = toolbar {
+                    div {
+                        class: "kit-preview-toolbar",
+                        role: "toolbar",
+                        "aria-label": "{title} controls",
+                        {tb}
+                    }
+                }
+            }
             div {
                 role: "tabpanel",
                 class: "{body_class}",
@@ -264,6 +277,57 @@ pub fn PreviewWindow(
                         {children}
                     }
                 }
+            }
+        }
+    }
+}
+
+/// Compact labeled control group for use inside [`PreviewWindow`]'s `toolbar` slot.
+#[component]
+pub fn DemoControlGroup(
+    /// Optional short uppercase label displayed before the pill controls.
+    #[props(default)]
+    label: Option<&'static str>,
+    /// Control buttons (e.g. [`DemoControlButton`]) grouped inside this segment.
+    children: Element,
+) -> Element {
+    rsx! {
+        div { class: "kit-demo-ctrl-group", role: "group",
+            if let Some(lbl) = label {
+                span { class: "kit-demo-ctrl-label", "{lbl}" }
+            }
+            div { class: "kit-demo-ctrl-pills", {children} }
+        }
+    }
+}
+
+/// Interactive pill button for [`DemoControlGroup`] inside [`PreviewWindow`]'s `toolbar` slot.
+#[component]
+pub fn DemoControlButton(
+    /// Visible button label.
+    label: &'static str,
+    /// Whether this option is currently active/selected.
+    #[props(default = false)]
+    active: bool,
+    /// Optional short badge rendered beside the label (e.g. `"2D"`, `"3D"`, `"Auto"`).
+    #[props(default)]
+    badge: Option<&'static str>,
+    /// Click handler invoked when the user activates this control.
+    on_click: EventHandler<()>,
+) -> Element {
+    rsx! {
+        button {
+            r#type: "button",
+            class: if active {
+                "kit-demo-ctrl-btn kit-demo-ctrl-btn--active"
+            } else {
+                "kit-demo-ctrl-btn"
+            },
+            "aria-pressed": if active { "true" } else { "false" },
+            onclick: move |_| on_click.call(()),
+            span { "{label}" }
+            if let Some(b) = badge {
+                span { class: "kit-demo-ctrl-badge", "{b}" }
             }
         }
     }

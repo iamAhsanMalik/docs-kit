@@ -38,11 +38,11 @@ pub mod prelude {
     pub use crate::loader::{DocsLoadingOverlay, DocsSkeleton, DocsSpinner, SpinnerSize};
     pub use crate::markdown::{DocBlock, DocPage, DocStep, MarkdownPage};
     pub use crate::shell::{
-        Announcement, DocsShell, LocaleOption, NavEntry, NavIcon, RailPromo, ShellLabels,
-        ShellMode, SnapshotStat, TocEntry, TopNavItem, VersionOption, render_nav_icon,
+        Announcement, DocsShell, LocaleOption, NavEntry, NavIcon, PackageSection, RailPromo,
+        ShellLabels, ShellMode, SnapshotStat, TocEntry, TopNavItem, VersionOption, render_nav_icon,
     };
     pub use crate::showcase::{ShowcaseCard, ShowcaseGrid, ShowcaseItem};
     pub use crate::tables::{CodeBlock, PartRow, PartsTable, PropRow, PropsTable};
     pub use crate::theme::{AccentTheme, ColorTheme};
-    pub use crate::window::PreviewWindow;
+    pub use crate::window::{DemoControlButton, DemoControlGroup, PreviewWindow};
 }
