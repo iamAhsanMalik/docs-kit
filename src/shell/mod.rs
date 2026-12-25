@@ -42,6 +42,7 @@ pub use self::types::{
 };
 
 const KIT_BRIDGE_CSS: Asset = asset!("/assets/kit-bridge.css");
+const KIT_LOADER_CSS: Asset = asset!("/assets/kit-loader.css");
 
 #[cfg(feature = "dioxus-ui-theme")]
 fn optional_theme_stylesheet() -> Element {
@@ -322,6 +323,7 @@ pub fn DocsShell(
         {optional_tailwind_stylesheet()}
         {optional_legacy_stylesheets()}
         document::Stylesheet { href: KIT_BRIDGE_CSS }
+        document::Stylesheet { href: KIT_LOADER_CSS }
 
         div {
             class: if is_light { "dx-app-shell light" } else { "dx-app-shell dark" },
