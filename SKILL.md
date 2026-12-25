@@ -67,6 +67,7 @@ jobs:
 - **Markdown Renderer:** `MarkdownPage`, `DocPage`, `DocBlock`, `DocStep`
 - **Live Previews & Catalog:** `PreviewWindow` (`DEMO`/`CODE`, Desktop/Tablet/Mobile viewports, `@scope` isolation, `iframe_src`, Copy, Reset, Fullscreen), `ShowcaseGrid` (left-aligned search bar + category tabs), `ShowcaseCard`
 - **Docs & API Tables:** `DocHeader` (Copy Markdown), `Callout` (`CalloutKind`), `Steps`/`Step`, `CodeTabs`/`CodeTab`, `CopyCommand`, `CardGrid`/`FeatureCard`, `PropsTable`/`PropRow`, `PartsTable`/`PartRow`, `CodeBlock` (`highlighted_html`)
+- **Loading & Preloaders:** `DocsSpinner` (`SpinnerSize::Sm | Md | Lg`), `DocsLoadingOverlay` (inline or `fullscreen`), `DocsSkeleton` (multi-line shimmer), plus `DocsShell { loading, loading_label }` and zero-JS CSS `#dx-boot-splash` in `index.html`
 
 ## 4. Strict Guardrails
 - **Zero `document::eval`:** Use `dx_docs_kit::browser::*` typed `web_sys` helpers only.
