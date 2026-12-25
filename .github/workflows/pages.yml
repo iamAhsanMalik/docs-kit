@@ -64,7 +64,7 @@ jobs:
           cp SKILL.md dist-pages/SKILL.md
           cp dist-pages/index.html dist-pages/404.html
       - name: Upload built dist-pages artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-pages
           path: dist-pages
@@ -111,7 +111,7 @@ jobs:
           CAPTURE_SCREENSHOTS: "1"
         run: npm test
       - name: Upload captured screenshots artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-screenshots
           path: dist-pages/screenshots
