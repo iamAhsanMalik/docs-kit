@@ -37,7 +37,6 @@ pub(super) fn DocsLayout(
     mobile_sheet: Signal<MobileSheet>,
     loading: bool,
     loading_label: Option<&'static str>,
-    footer: Option<Element>,
     children: Element,
 ) -> Element {
     let is_compact = *compact_sidebar.read();
@@ -116,10 +115,6 @@ pub(super) fn DocsLayout(
                                 }
                             }
                         }
-                    }
-
-                    if let Some(f) = footer {
-                        {f}
                     }
                 }
             }
