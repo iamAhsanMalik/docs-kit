@@ -4,7 +4,7 @@
 //! - Custom branding (`logo`, `favicon_href`, dynamic `page_title`, `meta_description`)
 //! - Custom top-bar navigation (`TopNavItem`), dismissible top `Announcement` bar,
 //!   compact per-page topic jump bar with scroll-spy, right-rail `RailPromo` sponsor/marketing card,
-//!   `rail_extra`, and `footer` slots
+//!   `rail_extra`, and Landing-mode `footer` slots
 //! - Searchable Version & Language comboboxes (`↑`/`↓`/`Enter`/`Esc`) on desktop & mobile
 //! - `⌘K` Command Palette (global `window` listener + `↑`/`↓`/`Enter` keyboard nav,
 //!   auto-adapting into a native bottom sheet on mobile), 4 live accent dots, and
@@ -185,7 +185,7 @@ pub fn DocsShell(
     /// Optional status label displayed inside the loading overlay when `loading` is `true`.
     #[props(default)]
     loading_label: Option<&'static str>,
-    /// Optional footer element rendered below the main content in both Landing and Docs modes.
+    /// Optional footer element rendered below the main content in Landing mode (`ShellMode::Landing`).
     #[props(default)]
     footer: Option<Element>,
     /// Main documentation or landing page content.
@@ -472,7 +472,6 @@ pub fn DocsShell(
                     mobile_sheet,
                     loading,
                     loading_label,
-                    footer,
                     children,
                 }
             }
