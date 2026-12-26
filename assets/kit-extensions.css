@@ -41,6 +41,20 @@
     transition: none;
   }
 
+  /* Align primary top-bar nav after the sidebar column on desktop Docs mode */
+  .dx-app-shell .dx-navbar-brand-zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .dx-app-shell[data-layout="docs"] .dx-navbar-brand-zone {
+      min-width: calc(var(--kit-sidebar-w, 260px) - 24px);
+    }
+  }
+
   /* Isolate floating tooltips/cards inside PreviewWindow from shell stacking */
   .dx-app-shell .kit-preview-stage {
     position: relative;
@@ -55,7 +69,7 @@
   /* ── Multi-Package Sidebar Dropdown Switcher ───────────────────────────── */
   .dx-app-shell .dx-pkg-dropdown {
     position: relative;
-    margin: 0 0 10px;
+    margin: 12px 12px 2px;
   }
 
   .dx-app-shell .dx-pkg-trigger {
@@ -259,6 +273,10 @@
   /* Compact / collapsed sidebar: single clean icon trigger + unclipped popover */
   .dx-app-shell .dx-docs-layout-compact .dx-docs-sidebar {
     overflow: visible;
+  }
+
+  .dx-app-shell .dx-docs-layout-compact .dx-pkg-dropdown {
+    margin: 10px 8px 2px;
   }
 
   .dx-app-shell .dx-docs-layout-compact .dx-pkg-trigger {
