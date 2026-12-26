@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>dx-docs-kit — Dioxus Documentation Shell</title>
+    <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="UTF-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+    />
+    <style>
+      @layer dx-kit.reset {
+        html, body {
+          margin: 0;
+          padding: 0;
+          background: #09090b;
+          color: #fafafa;
+          overscroll-behavior: none;
+        }
+      }
+      html:not([data-kit-ready="true"]),
+      html:not([data-kit-ready="true"]) body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      @keyframes dx-boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      #dx-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #09090b;
+        color: #a1a1aa;
+        font-family: "Geist", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+      }
+      .dx-boot-ring {
+        width: 30px;
+        height: 30px;
+        border-radius: 9999px;
+        border: 2.5px solid rgba(255, 255, 255, 0.14);
+        border-top-color: #38bdf8;
+        animation: dx-boot-spin 650ms linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dx-boot-ring, #dx-boot-splash {
+          animation: none;
+          transition: none;
+        }
+      }
+    </style>
+  <link rel="preload" as="script" href="/docs-kit/assets/docs-kit-preview-dxhced89ccbc4e9a5c.js" crossorigin></head>
+  <body>
+    <div id="dx-boot-splash" role="status" aria-live="polite">
+      <div class="dx-boot-ring" aria-hidden="true"></div>
+      <span>Loading documentation…</span>
+    </div>
+    <div id="main"></div>
+  <script type="module" async src="/docs-kit/assets/docs-kit-preview-dxhced89ccbc4e9a5c.js"></script>
+            </body>
+</html>
