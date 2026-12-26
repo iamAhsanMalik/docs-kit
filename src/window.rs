@@ -1,5 +1,6 @@
-//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, viewport switcher,
-//! CSS donut isolation boundary, optional `iframe_src` sandbox, `Copy`, `Reset`, `Expand` / `Escape`).
+//! GPUI-style preview window chrome (`DEMO` / `CODE` tabs, optional `Styled` / `Headless` mode
+//! toggle, viewport switcher, CSS donut isolation boundary, optional `iframe_src` sandbox, `Copy`,
+//! `Reset`, and `Expand` / `Escape`).
 
 use dioxus::prelude::*;
 
@@ -13,37 +14,52 @@ enum ViewportMode {
 }
 
 impl ViewportMode {
-    fn stage_class(self) -> &'static str {
+    const fn stage_class(self) -> &'static str {
         match self {
-            ViewportMode::Desktop => "kit-preview-stage kit-preview-stage--desktop",
-            ViewportMode::Tablet => "kit-preview-stage kit-preview-stage--tablet",
-            ViewportMode::Mobile => "kit-preview-stage kit-preview-stage--mobile",
+            Self::Desktop => "kit-preview-stage kit-preview-stage--desktop",
+            Self::Tablet => "kit-preview-stage kit-preview-stage--tablet",
+            Self::Mobile => "kit-preview-stage kit-preview-stage--mobile",
         }
     }
 }
 
-/// Interactive GPUI-style window frame with `DEMO` / `CODE` tabs, Desktop/Tablet/Mobile
-/// viewport simulation, CSS `@scope` isolation (`data-dx-demo-boundary`), optional
-/// `iframe_src` full-document sandboxing, one-click `Copy`, `Reset`, and `Expand` / `Escape`.
+/// Interactive GPUI-style window frame with `DEMO` / `CODE` tabs, optional built-in
+/// `Styled` / `Headless` presentation switcher, Desktop/Tablet/Mobile viewport simulation,
+/// CSS `@scope` isolation (`data-dx-demo-boundary`), optional `iframe_src` full-document
+/// sandboxing, one-click `Copy`, optional `Reset`, and `Expand` / `Escape` fullscreen.
 #[component]
 pub fn PreviewWindow(
     /// Title centered in the top window chrome bar.
     title: &'static str,
-    /// Copy-ready Rust/RSX code displayed in the `CODE` tab.
+    /// Source snippet shown in the `CODE` tab (and used as the Styled snippet when `headless_code`
+    /// is provided).
     code: &'static str,
+    /// Optional headless source snippet displayed in the `CODE` tab and copied when `Headless`
+    /// mode is selected.
+    #[props(default)]
+    headless_code: Option<&'static str>,
+    /// Optional controlled presentation state (`true` = `Styled`, `false` = `Headless`).
+    /// Setting `styled`, `on_styled_change`, or `headless_code` enables the built-in
+    /// `Styled | Headless` segmented toggle in the main window chrome beside `DEMO | CODE`.
+    #[props(default)]
+    styled: Option<bool>,
+    /// Callback invoked when the user switches between `Styled` (`true`) and `Headless` (`false`).
+    #[props(default)]
+    on_styled_change: Option<EventHandler<bool>>,
     /// Optional reset handler rendered as a `Reset` button in the chrome bar.
     #[props(default)]
     on_reset: Option<EventHandler<()>>,
-    /// Show Desktop / Tablet / Mobile viewport width switcher in the `DEMO` tab.
+    /// Show Desktop / Tablet (720px) / Mobile (390px) viewport switcher buttons.
     #[props(default = true)]
     viewport_controls: bool,
-    /// Optional URL rendered inside an isolated `<iframe>` instead of inline `children`.
+    /// Optional URL rendered inside a fully sandboxed `<iframe>` instead of inline `children`.
     #[props(default)]
     iframe_src: Option<&'static str>,
     /// CSS height of the sandboxed `<iframe>` when `iframe_src` is set.
     #[props(default = "360px")]
     iframe_height: &'static str,
-    /// Optional interactive demo control bar rendered between the window chrome and stage in `DEMO` mode.
+    /// Optional interactive demo control bar rendered between the window chrome and stage in
+    /// `DEMO` mode.
     #[props(default)]
     toolbar: Option<Element>,
     /// Live preview content rendered inside the isolated `DEMO` tab.
@@ -51,6 +67,7 @@ pub fn PreviewWindow(
     children: Element,
 ) -> Element {
     let mut tab = use_signal(|| "demo");
+    let mut local_styled = use_signal(|| true);
     let mut fullscreen = use_signal(|| false);
     let mut viewport = use_signal(|| ViewportMode::Desktop);
     let mut copied = use_signal(|| false);
@@ -59,6 +76,10 @@ pub fn PreviewWindow(
     let is_fs = *fullscreen.read();
     let cur_vp = *viewport.read();
     let is_copied = *copied.read();
+    let is_styled = styled.unwrap_or_else(|| *local_styled.read());
+    let show_mode_toggle =
+        styled.is_some() || on_styled_change.is_some() || headless_code.is_some();
+    let active_code = if is_styled { code } else { headless_code.unwrap_or(code) };
     let has_iframe = iframe_src.is_some();
 
     let body_class = if is_code {
@@ -74,7 +95,7 @@ pub fn PreviewWindow(
             class: if is_fs { "kit-window-frame kit-window-frame--fullscreen" } else { "kit-window-frame" },
             tabindex: if is_fs { "0" } else { "-1" },
             onkeydown: move |evt| {
-                if is_fs && evt.key() == Key::Named(NamedKey::Escape) {
+                if evt.key() == Key::Named(NamedKey::Escape) && *fullscreen.read() {
                     fullscreen.set(false);
                 }
             },
@@ -93,7 +114,7 @@ pub fn PreviewWindow(
                             r#type: "button",
                             role: "tab",
                             class: "kit-window-tab",
-                            "aria-selected": if !is_code { "true" } else { "false" },
+                            "aria-selected": if is_code { "false" } else { "true" },
                             onclick: move |_| tab.set("demo"),
                             "DEMO"
                         }
@@ -104,6 +125,37 @@ pub fn PreviewWindow(
                             "aria-selected": if is_code { "true" } else { "false" },
                             onclick: move |_| tab.set("code"),
                             "CODE"
+                        }
+                    }
+                    if show_mode_toggle {
+                        div {
+                            class: "kit-window-tabs",
+                            role: "group",
+                            "aria-label": "Presentation mode",
+                            button {
+                                r#type: "button",
+                                class: if is_styled { "kit-window-tab kit-window-tab-active" } else { "kit-window-tab" },
+                                "aria-pressed": if is_styled { "true" } else { "false" },
+                                onclick: move |_| {
+                                    local_styled.set(true);
+                                    if let Some(cb) = on_styled_change {
+                                        cb.call(true);
+                                    }
+                                },
+                                "Styled"
+                            }
+                            button {
+                                r#type: "button",
+                                class: if is_styled { "kit-window-tab" } else { "kit-window-tab kit-window-tab-active" },
+                                "aria-pressed": if is_styled { "false" } else { "true" },
+                                onclick: move |_| {
+                                    local_styled.set(false);
+                                    if let Some(cb) = on_styled_change {
+                                        cb.call(false);
+                                    }
+                                },
+                                "Headless"
+                            }
                         }
                     }
                 }
@@ -165,7 +217,7 @@ pub fn PreviewWindow(
                         title: "Copy snippet",
                         "data-copied": if is_copied { "true" } else { "false" },
                         onclick: move |_| {
-                            browser::copy_text(code);
+                            browser::copy_text(active_code);
                             copied.set(true);
                             spawn(async move {
                                 browser::sleep_ms(1800).await;
@@ -181,14 +233,8 @@ pub fn PreviewWindow(
                             title: "Reset demo state",
                             onclick: move |_| reset_cb.call(()),
                             svg {
-                                width: "12",
-                                height: "12",
-                                view_box: "0 0 24 24",
-                                fill: "none",
-                                stroke: "currentColor",
-                                stroke_width: "2",
-                                stroke_linecap: "round",
-                                stroke_linejoin: "round",
+                                width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
                                 "aria-hidden": "true",
                                 polyline { points: "1 4 1 10 7 10" }
                                 path { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }
@@ -207,14 +253,8 @@ pub fn PreviewWindow(
                         },
                         if is_fs {
                             svg {
-                                width: "12",
-                                height: "12",
-                                view_box: "0 0 24 24",
-                                fill: "none",
-                                stroke: "currentColor",
-                                stroke_width: "2",
-                                stroke_linecap: "round",
-                                stroke_linejoin: "round",
+                                width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
                                 "aria-hidden": "true",
                                 polyline { points: "4 14 10 14 10 20" }
                                 polyline { points: "20 10 14 10 14 4" }
@@ -224,14 +264,8 @@ pub fn PreviewWindow(
                             "Exit"
                         } else {
                             svg {
-                                width: "12",
-                                height: "12",
-                                view_box: "0 0 24 24",
-                                fill: "none",
-                                stroke: "currentColor",
-                                stroke_width: "2",
-                                stroke_linecap: "round",
-                                stroke_linejoin: "round",
+                                width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
                                 "aria-hidden": "true",
                                 polyline { points: "15 3 21 3 21 9" }
                                 polyline { points: "9 21 3 21 3 15" }
@@ -258,7 +292,7 @@ pub fn PreviewWindow(
                 class: "{body_class}",
                 if is_code {
                     pre { class: "kit-code-block", tabindex: "0",
-                        code { "{code}" }
+                        code { "{active_code}" }
                     }
                 } else if let Some(src) = iframe_src {
                     div { class: "{cur_vp.stage_class()}",
