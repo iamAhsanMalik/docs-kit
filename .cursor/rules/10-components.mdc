@@ -1,0 +1,9 @@
+---
+description: Modularity, composite segregation, and 350-line file cap for docs-kit Rust files
+globs:
+  - "**/*.rs"
+---
+
+- **Composite Component Segregation:** Keep shell components modular in dedicated submodules; never dump unrelated widgets into one monolithic file.
+- **350-Line Cap:** Keep new or refactored `.rs` files <= 350 lines unless explicitly justified in the top 10 lines with `// ALLOW_LARGE_FILE: <technical reason>`.
+- **Collapsed & Mobile Ergonomics:** Ensure sidebar and popover components render cleanly in expanded, collapsed (icon-only), and mobile states.
