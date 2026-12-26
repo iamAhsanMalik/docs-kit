@@ -111,181 +111,183 @@ pub(super) fn ShellNavbar(
         header { class: "dx-preview-navbar",
             div { class: "dx-navbar-inner",
                 div { class: "dx-navbar-primary",
-                    button {
-                        r#type: "button",
-                        class: "dx-navbar-brand",
-                        onclick: move |_| {
-                            on_select.call(home_id);
-                            mobile_sheet.set(MobileSheet::None);
-                        },
-                        if let Some(custom_logo) = logo {
-                            span { class: "dx-navbar-logo-slot", {custom_logo} }
-                        } else {
-                            svg {
-                                width: "20",
-                                height: "20",
-                                view_box: "0 0 32 32",
-                                fill: "none",
-                                "aria-hidden": "true",
-                                rect { width: "32", height: "32", rx: "8", fill: "currentColor", fill_opacity: "0.10" }
-                                rect { x: "6", y: "17", width: "5", height: "9", rx: "1.5", fill: "#5e6ad2" }
-                                rect { x: "13.5", y: "11", width: "5", height: "15", rx: "1.5", fill: "#38bdf8" }
-                                rect { x: "21", y: "6", width: "5", height: "20", rx: "1.5", fill: "#10b981" }
-                            }
-                        }
-                        span { "{brand_name}" }
-                    }
-
-                    if !versions.is_empty() {
-                        div { class: "dx-version-wrap",
-                            button {
-                                r#type: "button",
-                                class: "dx-version-trigger",
-                                "data-testid": "desktop-version-trigger",
-                                "aria-haspopup": "listbox",
-                                "aria-expanded": if is_ver_open { "true" } else { "false" },
-                                title: "Switch documentation version",
-                                onclick: move |_| {
-                                    locale_menu_open.set(false);
-                                    let next = !*version_menu_open.read();
-                                    if next {
-                                        version_query.set(String::new());
-                                        version_focused_idx.set(None);
-                                    }
-                                    version_menu_open.set(next);
-                                },
-                                span { "{cur_ver_label}" }
+                    div { class: "dx-navbar-brand-zone",
+                        button {
+                            r#type: "button",
+                            class: "dx-navbar-brand",
+                            onclick: move |_| {
+                                on_select.call(home_id);
+                                mobile_sheet.set(MobileSheet::None);
+                            },
+                            if let Some(custom_logo) = logo {
+                                span { class: "dx-navbar-logo-slot", {custom_logo} }
+                            } else {
                                 svg {
-                                    width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
-                                    stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                    width: "20",
+                                    height: "20",
+                                    view_box: "0 0 32 32",
+                                    fill: "none",
                                     "aria-hidden": "true",
-                                    polyline { points: "6 9 12 15 18 9" }
+                                    rect { width: "32", height: "32", rx: "8", fill: "currentColor", fill_opacity: "0.10" }
+                                    rect { x: "6", y: "17", width: "5", height: "9", rx: "1.5", fill: "#5e6ad2" }
+                                    rect { x: "13.5", y: "11", width: "5", height: "15", rx: "1.5", fill: "#38bdf8" }
+                                    rect { x: "21", y: "6", width: "5", height: "20", rx: "1.5", fill: "#10b981" }
                                 }
                             }
-                            if is_ver_open {
-                                div { class: "dx-version-menu dx-combobox-menu",
-                                    div { class: "dx-combobox-search-wrap",
-                                        svg {
-                                            class: "dx-combobox-search-icon",
-                                            width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
-                                            stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
-                                            "aria-hidden": "true",
-                                            circle { cx: "11", cy: "11", r: "8" }
-                                            line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                            span { "{brand_name}" }
+                        }
+
+                        if !versions.is_empty() {
+                            div { class: "dx-version-wrap",
+                                button {
+                                    r#type: "button",
+                                    class: "dx-version-trigger",
+                                    "data-testid": "desktop-version-trigger",
+                                    "aria-haspopup": "listbox",
+                                    "aria-expanded": if is_ver_open { "true" } else { "false" },
+                                    title: "Switch documentation version",
+                                    onclick: move |_| {
+                                        locale_menu_open.set(false);
+                                        let next = !*version_menu_open.read();
+                                        if next {
+                                            version_query.set(String::new());
+                                            version_focused_idx.set(None);
                                         }
-                                        input {
-                                            class: "dx-combobox-input dx-version-combobox-input",
-                                            r#type: "search",
-                                            role: "combobox",
-                                            "aria-expanded": "true",
-                                            "aria-controls": "dx-version-listbox",
-                                            "aria-label": "Search versions",
-                                            placeholder: "Search versions...",
-                                            autofocus: true,
-                                            value: "{version_query}",
-                                            oninput: move |evt| {
-                                                let val = evt.value();
-                                                let has_q = !val.trim().is_empty();
-                                                version_query.set(val);
-                                                version_focused_idx.set(if has_q { Some(0) } else { None });
-                                            },
-                                            onkeydown: move |evt| {
-                                                match evt.key() {
-                                                    Key::Named(NamedKey::ArrowDown) => {
-                                                        evt.prevent_default();
-                                                        if desktop_ver_count > 0 {
-                                                            let next = match active_ver_focus {
-                                                                Some(i) => (i + 1) % desktop_ver_count,
-                                                                None => 0,
-                                                            };
-                                                            version_focused_idx.set(Some(next));
-                                                        }
-                                                    }
-                                                    Key::Named(NamedKey::ArrowUp) => {
-                                                        evt.prevent_default();
-                                                        if desktop_ver_count > 0 {
-                                                            let prev = match active_ver_focus {
-                                                                Some(0) | None => desktop_ver_count - 1,
-                                                                Some(i) => i - 1,
-                                                            };
-                                                            version_focused_idx.set(Some(prev));
-                                                        }
-                                                    }
-                                                    Key::Named(NamedKey::Enter) => {
-                                                        if let Some(vid) = active_desktop_ver_id {
-                                                            evt.prevent_default();
-                                                            if let Some(cb) = on_version_change {
-                                                                cb.call(vid);
-                                                            }
-                                                            version_focused_idx.set(None);
-                                                            version_menu_open.set(false);
-                                                        }
-                                                    }
-                                                    _ => {}
-                                                }
-                                            },
-                                        }
+                                        version_menu_open.set(next);
+                                    },
+                                    span { "{cur_ver_label}" }
+                                    svg {
+                                        width: "12", height: "12", view_box: "0 0 24 24", fill: "none",
+                                        stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                        "aria-hidden": "true",
+                                        polyline { points: "6 9 12 15 18 9" }
                                     }
-                                    div {
-                                        id: "dx-version-listbox",
-                                        class: "dx-combobox-list",
-                                        role: "listbox",
-                                        "aria-label": "Documentation versions",
-                                        onmouseleave: move |_| version_focused_idx.set(None),
-                                        for (idx, ver) in desktop_versions.iter().enumerate() {
-                                            {
-                                                let vid = ver.id;
-                                                let is_cur = vid == cur_ver_id;
-                                                let is_foc = active_ver_focus == Some(idx);
-                                                let opt_cls = match (is_cur, is_foc) {
-                                                    (true, true) => "dx-version-option dx-version-option-selected dx-version-option-focused",
-                                                    (true, false) => "dx-version-option dx-version-option-selected",
-                                                    (false, true) => "dx-version-option dx-version-option-focused",
-                                                    (false, false) => "dx-version-option",
-                                                };
-                                                rsx! {
-                                                    button {
-                                                        key: "{vid}",
-                                                        r#type: "button",
-                                                        role: "option",
-                                                        "aria-selected": if is_cur { "true" } else { "false" },
-                                                        class: "{opt_cls}",
-                                                        onmouseenter: move |_| version_focused_idx.set(Some(idx)),
-                                                        onclick: move |_| {
-                                                            if let Some(cb) = on_version_change {
-                                                                cb.call(vid);
-                                                            }
-                                                            version_focused_idx.set(None);
-                                                            version_menu_open.set(false);
-                                                        },
-                                                        span { class: "dx-combobox-opt-main",
-                                                            span { "{ver.label}" }
-                                                            if let Some(tag) = ver.badge {
-                                                                span { class: "kit-menu-tag", "{tag}" }
+                                }
+                                if is_ver_open {
+                                    div { class: "dx-version-menu dx-combobox-menu",
+                                        div { class: "dx-combobox-search-wrap",
+                                            svg {
+                                                class: "dx-combobox-search-icon",
+                                                width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                                "aria-hidden": "true",
+                                                circle { cx: "11", cy: "11", r: "8" }
+                                                line { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }
+                                            }
+                                            input {
+                                                class: "dx-combobox-input dx-version-combobox-input",
+                                                r#type: "search",
+                                                role: "combobox",
+                                                "aria-expanded": "true",
+                                                "aria-controls": "dx-version-listbox",
+                                                "aria-label": "Search versions",
+                                                placeholder: "Search versions...",
+                                                autofocus: true,
+                                                value: "{version_query}",
+                                                oninput: move |evt| {
+                                                    let val = evt.value();
+                                                    let has_q = !val.trim().is_empty();
+                                                    version_query.set(val);
+                                                    version_focused_idx.set(if has_q { Some(0) } else { None });
+                                                },
+                                                onkeydown: move |evt| {
+                                                    match evt.key() {
+                                                        Key::Named(NamedKey::ArrowDown) => {
+                                                            evt.prevent_default();
+                                                            if desktop_ver_count > 0 {
+                                                                let next = match active_ver_focus {
+                                                                    Some(i) => (i + 1) % desktop_ver_count,
+                                                                    None => 0,
+                                                                };
+                                                                version_focused_idx.set(Some(next));
                                                             }
                                                         }
-                                                        if is_cur {
-                                                            svg {
-                                                                class: "dx-sheet-check",
-                                                                width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
-                                                                stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
-                                                                "aria-hidden": "true",
-                                                                polyline { points: "20 6 9 17 4 12" }
+                                                        Key::Named(NamedKey::ArrowUp) => {
+                                                            evt.prevent_default();
+                                                            if desktop_ver_count > 0 {
+                                                                let prev = match active_ver_focus {
+                                                                    Some(0) | None => desktop_ver_count - 1,
+                                                                    Some(i) => i - 1,
+                                                                };
+                                                                version_focused_idx.set(Some(prev));
+                                                            }
+                                                        }
+                                                        Key::Named(NamedKey::Enter) => {
+                                                            if let Some(vid) = active_desktop_ver_id {
+                                                                evt.prevent_default();
+                                                                if let Some(cb) = on_version_change {
+                                                                    cb.call(vid);
+                                                                }
+                                                                version_focused_idx.set(None);
+                                                                version_menu_open.set(false);
+                                                            }
+                                                        }
+                                                        _ => {}
+                                                    }
+                                                },
+                                            }
+                                        }
+                                        div {
+                                            id: "dx-version-listbox",
+                                            class: "dx-combobox-list",
+                                            role: "listbox",
+                                            "aria-label": "Documentation versions",
+                                            onmouseleave: move |_| version_focused_idx.set(None),
+                                            for (idx, ver) in desktop_versions.iter().enumerate() {
+                                                {
+                                                    let vid = ver.id;
+                                                    let is_cur = vid == cur_ver_id;
+                                                    let is_foc = active_ver_focus == Some(idx);
+                                                    let opt_cls = match (is_cur, is_foc) {
+                                                        (true, true) => "dx-version-option dx-version-option-selected dx-version-option-focused",
+                                                        (true, false) => "dx-version-option dx-version-option-selected",
+                                                        (false, true) => "dx-version-option dx-version-option-focused",
+                                                        (false, false) => "dx-version-option",
+                                                    };
+                                                    rsx! {
+                                                        button {
+                                                            key: "{vid}",
+                                                            r#type: "button",
+                                                            role: "option",
+                                                            "aria-selected": if is_cur { "true" } else { "false" },
+                                                            class: "{opt_cls}",
+                                                            onmouseenter: move |_| version_focused_idx.set(Some(idx)),
+                                                            onclick: move |_| {
+                                                                if let Some(cb) = on_version_change {
+                                                                    cb.call(vid);
+                                                                }
+                                                                version_focused_idx.set(None);
+                                                                version_menu_open.set(false);
+                                                            },
+                                                            span { class: "dx-combobox-opt-main",
+                                                                span { "{ver.label}" }
+                                                                if let Some(tag) = ver.badge {
+                                                                    span { class: "kit-menu-tag", "{tag}" }
+                                                                }
+                                                            }
+                                                            if is_cur {
+                                                                svg {
+                                                                    class: "dx-sheet-check",
+                                                                    width: "13", height: "13", view_box: "0 0 24 24", fill: "none",
+                                                                    stroke: "currentColor", stroke_width: "2.4", stroke_linecap: "round", stroke_linejoin: "round",
+                                                                    "aria-hidden": "true",
+                                                                    polyline { points: "20 6 9 17 4 12" }
+                                                                }
                                                             }
                                                         }
                                                     }
                                                 }
                                             }
-                                        }
-                                        if desktop_versions.is_empty() {
-                                            div { class: "dx-combobox-empty", "No matching versions." }
+                                            if desktop_versions.is_empty() {
+                                                div { class: "dx-combobox-empty", "No matching versions." }
+                                            }
                                         }
                                     }
                                 }
                             }
+                        } else {
+                            span { class: "dx-version-badge", "{version}" }
                         }
-                    } else {
-                        span { class: "dx-version-badge", "{version}" }
                     }
 
                     nav { class: "dx-navbar-nav", "aria-label": "Primary navigation",
@@ -623,7 +625,7 @@ pub(super) fn ShellNavbar(
                                 line { x1: "2", y1: "12", x2: "4", y2: "12" }
                                 line { x1: "20", y1: "12", x2: "22", y2: "12" }
                                 line { x1: "6.34", y1: "17.66", x2: "4.93", y2: "19.07" }
-                                line { x1: "19.07", y1: "4.93", x2: "17.66", y2: "6.34" }
+                                line { x1: "19.07", y1: "4.93", x2: "17.66", y2: "17.66" }
                             }
                         }
                     }
