@@ -49,10 +49,10 @@ pub fn PreviewWindow(
     /// Optional reset handler rendered as a `Reset` button in the chrome bar.
     #[props(default)]
     on_reset: Option<EventHandler<()>>,
-    /// Show Desktop / Tablet / Mobile viewport width switcher in the `DEMO` tab.
+    /// Show Desktop / Tablet (720px) / Mobile (390px) viewport switcher buttons.
     #[props(default = true)]
     viewport_controls: bool,
-    /// Optional URL rendered inside an isolated `<iframe>` instead of inline `children`.
+    /// Optional URL rendered inside a fully sandboxed `<iframe>` instead of inline `children`.
     #[props(default)]
     iframe_src: Option<&'static str>,
     /// CSS height of the sandboxed `<iframe>` when `iframe_src` is set.
@@ -106,11 +106,14 @@ pub fn PreviewWindow(
                         span { class: "kit-dot kit-dot--yellow" }
                         span { class: "kit-dot kit-dot--green" }
                     }
-                    div { class: "kit-window-tabs", role: "tablist", "aria-label": "Preview view",
+                    div {
+                        class: "kit-window-tabs",
+                        role: "tablist",
+                        "aria-label": "Demo or Code",
                         button {
                             r#type: "button",
                             role: "tab",
-                            class: if is_code { "kit-window-tab" } else { "kit-window-tab kit-window-tab-active" },
+                            class: "kit-window-tab",
                             "aria-selected": if is_code { "false" } else { "true" },
                             onclick: move |_| tab.set("demo"),
                             "DEMO"
@@ -118,7 +121,7 @@ pub fn PreviewWindow(
                         button {
                             r#type: "button",
                             role: "tab",
-                            class: if is_code { "kit-window-tab kit-window-tab-active" } else { "kit-window-tab" },
+                            class: "kit-window-tab",
                             "aria-selected": if is_code { "true" } else { "false" },
                             onclick: move |_| tab.set("code"),
                             "CODE"
@@ -242,7 +245,8 @@ pub fn PreviewWindow(
                     button {
                         r#type: "button",
                         class: "kit-pill-btn",
-                        title: if is_fs { "Exit fullscreen (Escape)" } else { "Expand preview" },
+                        title: if is_fs { "Exit fullscreen (Esc)" } else { "Fullscreen preview" },
+                        "aria-pressed": if is_fs { "true" } else { "false" },
                         onclick: move |_| {
                             let next = !*fullscreen.read();
                             fullscreen.set(next);
@@ -287,7 +291,7 @@ pub fn PreviewWindow(
                 role: "tabpanel",
                 class: "{body_class}",
                 if is_code {
-                    pre { class: "kit-code-block",
+                    pre { class: "kit-code-block", tabindex: "0",
                         code { "{active_code}" }
                     }
                 } else if let Some(src) = iframe_src {
@@ -297,7 +301,7 @@ pub fn PreviewWindow(
                             src: "{src}",
                             title: "{title}",
                             style: "height: {iframe_height};",
-                            loading: "lazy",
+                            "loading": "lazy",
                         }
                     }
                 } else {
