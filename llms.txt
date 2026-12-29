@@ -1,0 +1,36 @@
+# dx-docs-kit
+
+> Conflict-free Linear / Vercel Geist documentation & landing page engine for Rust, Dioxus 0.8, and Markdown-first repositories. Zero `document::eval`, CSS `@layer dx-kit.*` + `@scope` demo isolation, searchable Version & RTL Language comboboxes, build-time Markdown/GFM compiler (`dx-docs-md`), and 10-line reusable GitHub Pages CI.
+
+## Quick Links
+- Live Site: https://iamahsanmalik.github.io/docs-kit/
+- GitHub Repository: https://github.com/iamAhsanMalik/docs-kit
+- AI Agent Skill (`SKILL.md`): https://iamahsanmalik.github.io/docs-kit/SKILL.md
+- One-Command Scaffolder (`init.sh`): https://iamahsanmalik.github.io/docs-kit/init.sh
+
+## One-Click Adoption Commands
+- New Rust/Dioxus Docs + Landing site:
+  `curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate`
+- New or Existing Markdown Docs site (compiles `./docs/*.md` at build time via `dx-docs-md`):
+  `curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate --markdown`
+- Custom Markdown directory:
+  `curl -fsSL https://iamahsanmalik.github.io/docs-kit/init.sh | sh -s -- my-crate --markdown content`
+- Install AI Skill into any repo:
+  `curl -fsSL https://iamahsanmalik.github.io/docs-kit/SKILL.md -o SKILL.md`
+
+## Reusable GitHub Pages Workflow
+- `uses: iamAhsanMalik/docs-kit/.github/workflows/reusable-pages.yml@main` (`with: preview_dir: "preview"`)
+
+## Crate Exports (`dx_docs_kit::prelude::*`)
+- Shell & Layout: `DocsShell`, `ShellMode`, `TopNavItem`, `Announcement`, `RailPromo`, `NavEntry`, `TocEntry`, `SnapshotStat`, `VersionOption`, `LocaleOption`, `ShellLabels`
+- Landing & Portfolio: `LandingHero`, `MetricStrip`, `MetricItem`, `BuiltWithGrid`, `BuiltWithItem`, `DocsFooter`, `FooterColumn`, `FooterLink`
+- Markdown IR & Renderer: `MarkdownPage`, `DocPage`, `DocBlock`, `DocStep`
+- Preview & Showcase: `PreviewWindow`, `ShowcaseGrid`, `ShowcaseCard`, `ShowcaseItem`, `DocsHero`
+- Editorial & API Tables: `DocHeader`, `Callout`, `CalloutKind`, `Steps`, `Step`, `CodeTabs`, `CodeTab`, `CopyCommand`, `CardGrid`, `FeatureCard`, `PropsTable`, `PropRow`, `PartsTable`, `PartRow`, `CodeBlock`
+- Theming & Browser: `ColorTheme`, `AccentTheme`, `dx_docs_kit::browser::*`
+
+## Host-Side Markdown Compiler (`crates/dx-docs-md`)
+- `compile_dir(&Path)` — recursively compiles `.md` files sorted by `(order, id)`
+- `compile_markdown(default_id, source)` — frontmatter, full GFM, alerts (`> [!TIP]`), syntax highlighting (`kit-syn-*`), auto-dedup TOC slugs, `::component{name="..."}` slots
+- `emit_rust_module(&[CompiledPage])` — generates `NAV_GROUPS`, `NAV_ITEMS`, and `PAGES`
+- `emit_llms_txt(site_name, base_url, &[CompiledPage])` — auto-generates `llms.txt`
