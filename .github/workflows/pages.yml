@@ -41,7 +41,7 @@ jobs:
         run: |
           grep -q '@layer dx-kit.reset, dx-kit.tokens, dx-kit.shell;' assets/kit-bridge.css
           grep -q '@scope (.dx-app-shell) to (\[data-dx-demo-boundary\])' assets/kit-bridge.css
-          grep -q 'data-dx-demo-boundary' src/window.rs
+          grep -q 'data-dx-demo-boundary' src/window/mod.rs
       - name: Configure base_path for GitHub Pages
         run: |
           printf '\nbase_path = "%s"\n' "${{ github.event.repository.name }}" >> preview/Dioxus.toml

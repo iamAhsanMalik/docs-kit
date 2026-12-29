@@ -51,6 +51,6 @@ npm test
 ## Guidelines
 
 - **Zero `document::eval`:** Use typed `web-sys` bindings gated behind `#[cfg(target_arch = "wasm32")]`.
-- **Preserve CSS Isolation:** Keep shell rules inside `@layer dx-kit.*` and never break `@scope (.dx-app-shell) to ([data-dx-demo-boundary])` in `assets/kit-bridge.css` or `data-dx-demo-boundary` in `src/window.rs`.
+- **Preserve CSS Isolation:** Keep shell rules inside `@layer dx-kit.*` and never break `@scope (.dx-app-shell) to ([data-dx-demo-boundary])` in `assets/kit-bridge.css` or `data-dx-demo-boundary` in `src/window/mod.rs`.
 - **Document Public APIs:** The crate enables `#![warn(missing_docs)]` — include rustdoc comments on all public items and props.
 - **Keep Sidebar & Theme Switches 1-Frame:** Avoid non-composited layout transitions (such as animating `grid-template-columns`) that trigger full-page SVG/chart reflows.
